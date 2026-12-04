@@ -200,17 +200,17 @@
                 <div class="topbar-right">
                     <div class="topbar-search">
                         <i class="fas fa-search"></i>
-                        <input type="text" placeholder="Search...">
+                        <input type="text" id="globalSearchInput" placeholder="Search projects, tasks, partners...">
                     </div>
-                    <button class="topbar-notification">
+                    <button class="topbar-notification" id="notificationBtn" onclick="openNotificationsModal()" title="Notifications & Deadlines">
                         <i class="fas fa-bell"></i>
-                        <span class="notification-dot"></span>
+                        <span class="notification-dot hidden" id="notificationDot"></span>
                     </button>
                     <div class="topbar-user" id="userMenu" onclick="navigateTo('settings')" style="cursor:pointer" title="Profile & Settings">
-                        <div class="user-avatar">OS</div>
+                        <div class="user-avatar">--</div>
                         <div>
-                            <div class="user-name">Ozan Selcuk</div>
-                            <div class="user-role">Coordinator</div>
+                            <div class="user-name">Account</div>
+                            <div class="user-role">Member</div>
                         </div>
                     </div>
                     <button onclick="toggleDarkMode()" class="topbar-notification" title="Toggle Dark Mode" style="color:var(--gray-500)">

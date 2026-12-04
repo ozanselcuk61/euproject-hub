@@ -206,7 +206,13 @@ function setupAuthListener() {
                     organization: (userData && userData.organization) || '',
                     photoURL: user.photoURL || null,
                     trialEnd: (userData && userData.trialEnd) || null,
-                    projectAccess: (userData && userData.projectAccess) || []
+                    projectAccess: (userData && userData.projectAccess) || [],
+                    notifications: (userData && userData.notifications) || {
+                        taskAssigned: true,
+                        docUploaded: true,
+                        weeklyDigest: true,
+                        browser: true
+                    }
                 };
 
                 // Load user's projects from Firestore
@@ -216,8 +222,9 @@ function setupAuthListener() {
                 });
             });
         } else {
-            // User is signed out
-            showAuth('login');
+            // User is signed out — honor #register hash
+            var authMode = window.location.hash === '#register' ? 'register' : 'login';
+            showAuth(authMode);
         }
     });
 }
@@ -232,8 +239,14 @@ function updateUserUI() {
     var roleEl = document.querySelector('.topbar-user .user-role');
 
     if (avatarEl) {
-        if (user.photoURL) {
-            avatarEl.innerHTML = '<img src="' + user.photoURL + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover" alt="">';
+        avatarEl.textContent = '';
+        var safePhoto = typeof safeUrl === 'function' ? safeUrl(user.photoURL) : '';
+        if (safePhoto) {
+            var img = document.createElement('img');
+            img.src = user.photoURL;
+            img.alt = '';
+            img.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover';
+            avatarEl.appendChild(img);
         } else {
             avatarEl.textContent = user.initials;
         }

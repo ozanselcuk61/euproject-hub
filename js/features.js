@@ -32,7 +32,7 @@ function renderGanttChart(container) {
         html += '<tr style="background:var(--gray-50)">' +
             '<td style="padding:8px 12px;font-size:13px;font-weight:700;position:sticky;left:0;background:var(--gray-50);z-index:1">' +
             '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + color + ';margin-right:8px"></span>' +
-            '<span style="color:' + color + '">' + (wp.number || '') + '</span> ' + wp.title +
+            '<span style="color:' + color + '">' + escapeHtml(wp.number || '') + '</span> ' + escapeHtml(wp.title) +
             '<span style="font-size:10px;color:var(--gray-400);font-weight:500;margin-left:8px">' + (wp.progress || 0) + '%</span>' +
             (activities.length > 0 ? '<span style="font-size:10px;color:var(--gray-400);font-weight:500;margin-left:4px">· ' + activities.length + ' activities</span>' : '') +
             '</td>';
@@ -60,9 +60,7 @@ function renderGanttChart(container) {
 
         // Activity rows (indented, lighter color)
         activities.forEach(function(act, aIdx) {
-            var actColor = color + '90';
             // Try to estimate activity timeline within WP range
-            var actStart = startMonth;
             var actEnd = endMonth;
 
             // If activity has a deadline, use it to estimate end month
@@ -85,10 +83,11 @@ function renderGanttChart(container) {
                 estimatedStart = Math.max(startMonth, estimatedEnd - actSlice + 1);
             }
 
+            var actTitleShort = (act.title || '').substring(0, 40) + (act.title && act.title.length > 40 ? '...' : '');
             html += '<tr>' +
                 '<td style="padding:4px 12px 4px 36px;font-size:12px;position:sticky;left:0;background:#fff;z-index:1;color:var(--gray-600)">' +
                 '<span style="color:' + color + ';font-weight:600;margin-right:4px">A' + (aIdx + 1) + '</span> ' +
-                '<span style="' + (act.completed ? 'text-decoration:line-through;opacity:0.5' : '') + '">' + (act.title || '').substring(0, 40) + (act.title && act.title.length > 40 ? '...' : '') + '</span>' +
+                '<span style="' + (act.completed ? 'text-decoration:line-through;opacity:0.5' : '') + '">' + escapeHtml(actTitleShort) + '</span>' +
                 (act.completed ? ' <i class="fas fa-check-circle" style="color:var(--success);font-size:10px"></i>' : '') +
                 (act.deadline ? '<span style="font-size:10px;color:var(--gray-400);margin-left:6px">' + formatDate(act.deadline) + '</span>' : '') +
                 '</td>';
@@ -148,7 +147,7 @@ function renderTimeline(container) {
     // Add WP milestones
     wps.forEach(function(wp) {
         if (wp.status === 'completed') {
-            events.push({ date: project.startDate, title: wp.number + ' completed: ' + wp.title, type: 'wp', icon: 'fa-check-circle' });
+            events.push({ date: project.startDate, title: (wp.number || '') + ' completed: ' + (wp.title || ''), type: 'wp', icon: 'fa-check-circle' });
         }
     });
 
@@ -170,8 +169,8 @@ function renderTimeline(container) {
             '<div style="position:absolute;left:-9px;top:16px;width:20px;height:20px;border-radius:50%;background:' + color + ';display:flex;align-items:center;justify-content:center">' +
             '<i class="fas ' + ev.icon + '" style="font-size:10px;color:#fff"></i></div>' +
             '<div style="font-size:11px;color:var(--gray-400)">' + formatDate(ev.date) + '</div>' +
-            '<div style="font-size:14px;font-weight:600;color:var(--gray-800)">' + ev.title + '</div>' +
-            (ev.location ? '<div style="font-size:12px;color:var(--gray-500)"><i class="fas fa-map-marker-alt"></i> ' + ev.location + '</div>' : '') +
+            '<div style="font-size:14px;font-weight:600;color:var(--gray-800)">' + escapeHtml(ev.title) + '</div>' +
+            (ev.location ? '<div style="font-size:12px;color:var(--gray-500)"><i class="fas fa-map-marker-alt"></i> ' + escapeHtml(ev.location) + '</div>' : '') +
             '</div>';
     });
     html += '</div>';
@@ -212,21 +211,21 @@ function showDeadlinePopup(warnings) {
     if (overdue.length > 0) {
         html += '<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:var(--danger);margin-bottom:6px">OVERDUE</div>';
         overdue.forEach(function(w) {
-            html += '<div style="padding:6px 0;font-size:13px;border-bottom:1px solid var(--gray-100)"><strong>' + w.task + '</strong><br><span style="font-size:11px;color:var(--gray-400)">' + w.project + ' &middot; ' + Math.abs(w.days) + ' days overdue</span></div>';
+            html += '<div style="padding:6px 0;font-size:13px;border-bottom:1px solid var(--gray-100)"><strong>' + escapeHtml(w.task) + '</strong><br><span style="font-size:11px;color:var(--gray-400)">' + escapeHtml(w.project) + ' &middot; ' + Math.abs(w.days) + ' days overdue</span></div>';
         });
         html += '</div>';
     }
     if (urgent.length > 0) {
         html += '<div style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;color:var(--warning);margin-bottom:6px">DUE SOON (3 days)</div>';
         urgent.forEach(function(w) {
-            html += '<div style="padding:6px 0;font-size:13px;border-bottom:1px solid var(--gray-100)"><strong>' + w.task + '</strong><br><span style="font-size:11px;color:var(--gray-400)">' + w.project + ' &middot; ' + w.days + ' days left</span></div>';
+            html += '<div style="padding:6px 0;font-size:13px;border-bottom:1px solid var(--gray-100)"><strong>' + escapeHtml(w.task) + '</strong><br><span style="font-size:11px;color:var(--gray-400)">' + escapeHtml(w.project) + ' &middot; ' + w.days + ' days left</span></div>';
         });
         html += '</div>';
     }
     if (upcoming.length > 0) {
         html += '<div><div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px">UPCOMING (7 days)</div>';
         upcoming.forEach(function(w) {
-            html += '<div style="padding:6px 0;font-size:13px;border-bottom:1px solid var(--gray-100)"><strong>' + w.task + '</strong><br><span style="font-size:11px;color:var(--gray-400)">' + w.project + ' &middot; ' + w.days + ' days left</span></div>';
+            html += '<div style="padding:6px 0;font-size:13px;border-bottom:1px solid var(--gray-100)"><strong>' + escapeHtml(w.task) + '</strong><br><span style="font-size:11px;color:var(--gray-400)">' + escapeHtml(w.project) + ' &middot; ' + w.days + ' days left</span></div>';
         });
         html += '</div>';
     }
@@ -286,9 +285,9 @@ function openTemplateModal() {
         html += '<div style="border:1px solid var(--gray-200);border-radius:var(--radius);padding:16px;margin-bottom:12px;cursor:pointer;transition:all 0.2s" ' +
             'onmouseover="this.style.borderColor=\'var(--primary)\';this.style.background=\'var(--primary-50)\'" ' +
             'onmouseout="this.style.borderColor=\'var(--gray-200)\';this.style.background=\'#fff\'" ' +
-            'onclick="applyTemplate(\'' + key + '\')">' +
+            'onclick="applyTemplate(\'' + escapeJs(key) + '\')">' +
             '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<div><div style="font-size:15px;font-weight:700">' + t.name + '</div>' +
+            '<div><div style="font-size:15px;font-weight:700">' + escapeHtml(t.name) + '</div>' +
             '<div style="font-size:12px;color:var(--gray-500)">' + t.workPackages.length + ' WPs &middot; ' + t.duration + ' months &middot; ' + formatCurrency(t.totalBudget) + '</div></div>' +
             '<i class="fas fa-arrow-right" style="color:var(--primary)"></i></div></div>';
     });
@@ -315,6 +314,11 @@ function applyTemplate(templateKey) {
 }
 
 // ---- DATA EXPORT (CSV) ----
+function csvCell(val) {
+    var str = val === null || val === undefined ? '' : String(val);
+    return '"' + str.replace(/"/g, '""') + '"';
+}
+
 function exportProjectData(format) {
     var project = getCurrentProject();
     var partners = getCurrentPartners();
@@ -325,19 +329,19 @@ function exportProjectData(format) {
         var csv = '';
         // Project info
         csv += 'PROJECT INFORMATION\n';
-        csv += 'Name,' + project.name + '\n';
-        csv += 'Programme,' + (project.programme || '') + '\n';
-        csv += 'Project Number,' + (project.projectNumber || '') + '\n';
-        csv += 'Start Date,' + (project.startDate || '') + '\n';
-        csv += 'End Date,' + (project.endDate || '') + '\n';
-        csv += 'Duration,' + (project.duration || '') + ' months\n';
+        csv += 'Name,' + csvCell(project.name) + '\n';
+        csv += 'Programme,' + csvCell(project.programme || '') + '\n';
+        csv += 'Project Number,' + csvCell(project.projectNumber || '') + '\n';
+        csv += 'Start Date,' + csvCell(project.startDate || '') + '\n';
+        csv += 'End Date,' + csvCell(project.endDate || '') + '\n';
+        csv += 'Duration,' + csvCell((project.duration || '') + ' months') + '\n';
         csv += 'Total Budget,' + (project.totalBudget || 0) + '\n\n';
 
         // Partners
         csv += 'PARTNERS\n';
         csv += 'Name,Country,Role,Contact,Email,Budget\n';
         partners.forEach(function(p) {
-            csv += '"' + p.name + '",' + (p.country || '') + ',' + (p.role || '') + ',"' + (p.contact || '') + '",' + (p.email || '') + ',' + (p.budget || 0) + '\n';
+            csv += [csvCell(p.name), csvCell(p.country || ''), csvCell(p.role || ''), csvCell(p.contact || ''), csvCell(p.email || ''), (p.budget || 0)].join(',') + '\n';
         });
         csv += '\n';
 
@@ -345,7 +349,7 @@ function exportProjectData(format) {
         csv += 'WORK PACKAGES\n';
         csv += 'Number,Title,Lead,Start,End,Budget,Progress,Status\n';
         wps.forEach(function(wp) {
-            csv += (wp.number || '') + ',"' + wp.title + '","' + (wp.lead || '') + '",' + (wp.start || '') + ',' + (wp.end || '') + ',' + (wp.budget || 0) + ',' + (wp.progress || 0) + '%,' + (wp.status || '') + '\n';
+            csv += [csvCell(wp.number || ''), csvCell(wp.title), csvCell(wp.lead || ''), csvCell(wp.start || ''), csvCell(wp.end || ''), (wp.budget || 0), (wp.progress || 0) + '%', csvCell(wp.status || '')].join(',') + '\n';
         });
         csv += '\n';
 
@@ -353,7 +357,7 @@ function exportProjectData(format) {
         csv += 'TASKS\n';
         csv += 'Title,Work Package,Assignee,Due Date,Priority,Status\n';
         tasks.forEach(function(t) {
-            csv += '"' + t.title + '",' + (t.wp || '') + ',"' + (t.assignee || '') + '",' + (t.due || '') + ',' + (t.priority || '') + ',' + (t.status || '') + '\n';
+            csv += [csvCell(t.title), csvCell(t.wp || ''), csvCell(t.assignee || ''), csvCell(t.due || ''), csvCell(t.priority || ''), csvCell(t.status || '')].join(',') + '\n';
         });
 
         // Download
@@ -389,18 +393,6 @@ function renderPartnerMap(container) {
     var partners = getCurrentPartners();
     if (partners.length === 0) { container.innerHTML = '<p class="text-sm text-muted">Add partners to see the map.</p>'; return; }
 
-    var countryCoords = {
-        'Austria': [47.5, 14.5], 'Belgium': [50.8, 4.3], 'Bulgaria': [42.7, 25.5], 'Croatia': [45.1, 15.2],
-        'Cyprus': [35.1, 33.4], 'Czech Republic': [49.8, 15.5], 'Denmark': [56.3, 9.5], 'Estonia': [58.6, 25.0],
-        'Finland': [61.9, 25.7], 'France': [46.2, 2.2], 'Germany': [51.2, 10.4], 'Greece': [39.1, 21.8],
-        'Hungary': [47.2, 19.5], 'Iceland': [64.1, -18.1], 'Ireland': [53.1, -7.7], 'Italy': [41.9, 12.6],
-        'Latvia': [56.9, 24.1], 'Liechtenstein': [47.2, 9.6], 'Lithuania': [55.2, 23.9], 'Luxembourg': [49.8, 6.1],
-        'Malta': [35.9, 14.4], 'Netherlands': [52.1, 5.3], 'North Macedonia': [41.5, 21.7], 'Norway': [60.5, 8.5],
-        'Poland': [51.9, 19.1], 'Portugal': [39.4, -8.2], 'Romania': [45.9, 25.0], 'Serbia': [44.0, 21.0],
-        'Slovakia': [48.7, 19.7], 'Slovenia': [46.2, 14.8], 'Spain': [40.5, -3.7], 'Sweden': [60.1, 18.6],
-        'Turkey': [39.0, 35.2]
-    };
-
     var html = '<div style="position:relative;background:var(--primary-50);border-radius:var(--radius-lg);padding:24px;min-height:300px">';
     html += '<div style="font-size:14px;font-weight:700;margin-bottom:16px">Partner Locations</div>';
     html += '<div style="display:flex;flex-wrap:wrap;gap:12px">';
@@ -408,8 +400,8 @@ function renderPartnerMap(container) {
         var flag = p.country ? getCountryFlag(p.country) : '';
         html += '<div style="display:flex;align-items:center;gap:8px;background:#fff;padding:8px 14px;border-radius:50px;box-shadow:var(--shadow-sm)">' +
             '<span style="font-size:18px">' + flag + '</span>' +
-            '<div><div style="font-size:13px;font-weight:600">' + p.name + '</div>' +
-            '<div style="font-size:11px;color:var(--gray-500)">' + (p.country || '') + ' &middot; ' + (p.role || '') + '</div></div></div>';
+            '<div><div style="font-size:13px;font-weight:600">' + escapeHtml(p.name) + '</div>' +
+            '<div style="font-size:11px;color:var(--gray-500)">' + escapeHtml(p.country || '') + ' &middot; ' + escapeHtml(p.role || '') + '</div></div></div>';
     });
     html += '</div>';
 
@@ -417,7 +409,7 @@ function renderPartnerMap(container) {
     var countries = {};
     partners.forEach(function(p) { if (p.country) countries[p.country] = (countries[p.country] || 0) + 1; });
     html += '<div style="margin-top:16px;font-size:13px;color:var(--gray-600)"><strong>' + Object.keys(countries).length + ' countries</strong>: ' +
-        Object.keys(countries).map(function(c) { return getCountryFlag(c) + ' ' + c + ' (' + countries[c] + ')'; }).join(' &middot; ') + '</div>';
+        Object.keys(countries).map(function(c) { return getCountryFlag(c) + ' ' + escapeHtml(c) + ' (' + countries[c] + ')'; }).join(' &middot; ') + '</div>';
     html += '</div>';
     container.innerHTML = html;
 }
@@ -444,7 +436,10 @@ function toggleDarkMode() {
 }
 
 function initDarkMode() {
-    if (localStorage.getItem('euphub_darkmode') === '1') {
+    var isDark = localStorage.getItem('euphub_darkmode') === '1';
+    if (isDark) {
         document.body.classList.add('dark-mode');
     }
+    var icon = document.getElementById('darkModeIcon');
+    if (icon) icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
 }

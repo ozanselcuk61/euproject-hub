@@ -14,6 +14,8 @@ window.addEventListener('hashchange', function() {
     if (window.location.hash.startsWith('#page-')) {
         var page = window.location.hash.replace('#page-', '');
         navigateTo(page);
+    } else if (!AppState.currentUser && (window.location.hash === '#register' || window.location.hash === '#login')) {
+        showAuth(window.location.hash === '#register' ? 'register' : 'login');
     }
 });
 
@@ -125,9 +127,11 @@ function showApp() {
         setupSidebar();
         setupProjectSelector();
         setupModal();
+        setupGlobalSearch();
         initStripe();
         initEmailJS();
         initDarkMode();
+        if (typeof updateSidebarLabels === 'function') updateSidebarLabels();
         appInitialized = true;
     }
 
@@ -135,6 +139,7 @@ function showApp() {
     handlePaymentSuccess();
     checkTrialStatus();
     checkPendingInvites();
+    updateNotificationDot();
     setTimeout(function() { if (typeof checkDeadlineReminders === 'function') checkDeadlineReminders(); }, 2000);
 
     if (!window.location.hash.startsWith('#page-')) {
@@ -142,6 +147,104 @@ function showApp() {
     }
     var page = window.location.hash.replace('#page-', '') || 'dashboard';
     navigateTo(page);
+}
+
+// ---- Global Search & Notifications ----
+function setupGlobalSearch() {
+    var input = document.getElementById('globalSearchInput');
+    if (!input) return;
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            runGlobalSearch(input.value.trim());
+        }
+    });
+}
+
+function runGlobalSearch(query) {
+    if (!query) return;
+    var q = query.toLowerCase();
+    var matches = [];
+
+    Object.values(Projects).forEach(function(p) {
+        if (p.status === 'archived') return;
+        if ((p.name || '').toLowerCase().indexOf(q) >= 0 || (p.programme || '').toLowerCase().indexOf(q) >= 0) {
+            matches.push({ type: 'Project', title: p.name, sub: p.programme || '', pid: p.id, page: 'overview' });
+        }
+        (Partners[p.id] || []).forEach(function(pr) {
+            if ((pr.name || '').toLowerCase().indexOf(q) >= 0 || (pr.country || '').toLowerCase().indexOf(q) >= 0 || (pr.contact || '').toLowerCase().indexOf(q) >= 0) {
+                matches.push({ type: 'Partner', title: pr.name, sub: p.name + (pr.country ? ' · ' + pr.country : ''), pid: p.id, page: 'partners' });
+            }
+        });
+        (WorkPackages[p.id] || []).forEach(function(wp) {
+            if ((wp.title || '').toLowerCase().indexOf(q) >= 0 || (wp.number || '').toLowerCase().indexOf(q) >= 0) {
+                matches.push({ type: 'Work Package', title: (wp.number ? wp.number + ': ' : '') + wp.title, sub: p.name, pid: p.id, page: 'workpackages' });
+            }
+        });
+        (Tasks[p.id] || []).forEach(function(t) {
+            if ((t.title || '').toLowerCase().indexOf(q) >= 0 || (t.assignee || '').toLowerCase().indexOf(q) >= 0) {
+                matches.push({ type: 'Task', title: t.title, sub: p.name + (t.wp ? ' · ' + t.wp : ''), pid: p.id, page: 'tasks' });
+            }
+        });
+    });
+
+    var body = matches.length > 0
+        ? matches.slice(0, 20).map(function(m) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--gray-100);cursor:pointer" ' +
+                'onclick="AppState.currentProjectId=\'' + escapeJs(m.pid) + '\';updateProjectSelector();closeModal();navigateTo(\'' + escapeJs(m.page) + '\')">' +
+                '<div><div style="font-size:14px;font-weight:600">' + escapeHtml(m.title) + '</div>' +
+                '<div style="font-size:11px;color:var(--gray-400)">' + escapeHtml(m.sub) + '</div></div>' +
+                '<span class="status-badge status-pending">' + escapeHtml(m.type) + '</span></div>';
+        }).join('')
+        : '<div class="empty-state" style="padding:30px"><i class="fas fa-search"></i><p>No results found for "' + escapeHtml(query) + '"</p></div>';
+
+    openModal('Search: ' + query, body, '<button class="btn btn-secondary" onclick="closeModal()">Close</button>');
+}
+
+function updateNotificationDot() {
+    var dot = document.getElementById('notificationDot');
+    if (!dot) return;
+    var hasAlerts = false;
+    var now = new Date();
+    Object.values(Projects).forEach(function(p) {
+        if (p.status === 'archived') return;
+        (Tasks[p.id] || []).forEach(function(t) {
+            if (t.status === 'completed' || !t.due) return;
+            var daysLeft = Math.ceil((new Date(t.due) - now) / (1000 * 60 * 60 * 24));
+            if (daysLeft <= 7) hasAlerts = true;
+        });
+    });
+    dot.classList.toggle('hidden', !hasAlerts);
+}
+
+function openNotificationsModal() {
+    var now = new Date();
+    var warnings = [];
+    Object.values(Projects).forEach(function(p) {
+        if (p.status === 'archived') return;
+        (Tasks[p.id] || []).forEach(function(t) {
+            if (t.status === 'completed' || !t.due) return;
+            var daysLeft = Math.ceil((new Date(t.due) - now) / (1000 * 60 * 60 * 24));
+            if (daysLeft <= 7) {
+                warnings.push({ task: t.title, project: p.name, pid: p.id, days: daysLeft });
+            }
+        });
+    });
+    warnings.sort(function(a, b) { return a.days - b.days; });
+
+    var body = warnings.length > 0
+        ? warnings.map(function(w) {
+            var label = w.days < 0 ? Math.abs(w.days) + 'd overdue' : w.days === 0 ? 'Due today' : w.days + 'd left';
+            var color = w.days < 0 ? 'var(--danger)' : w.days <= 3 ? 'var(--warning)' : 'var(--primary)';
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray-100);cursor:pointer" ' +
+                'onclick="AppState.currentProjectId=\'' + escapeJs(w.pid) + '\';updateProjectSelector();closeModal();navigateTo(\'tasks\')">' +
+                '<div><div style="font-size:13px;font-weight:600">' + escapeHtml(w.task) + '</div>' +
+                '<div style="font-size:11px;color:var(--gray-400)">' + escapeHtml(w.project) + '</div></div>' +
+                '<span style="font-size:11px;font-weight:700;color:' + color + '">' + label + '</span></div>';
+        }).join('')
+        : '<div class="empty-state" style="padding:30px"><i class="fas fa-bell-slash"></i><p>No upcoming deadlines in the next 7 days.</p></div>';
+
+    openModal('Notifications & Deadlines', body, '<button class="btn btn-primary" onclick="closeModal()">Close</button>');
 }
 
 // ---- Sidebar ----
@@ -214,9 +317,9 @@ function navigateTo(page) {
     var pageName = pageNames[page] || page;
 
     if (['dashboard', 'projects', 'settings'].includes(page)) {
-        breadcrumb.innerHTML = '<a href="#" data-page="dashboard">Home</a><i class="fas fa-chevron-right" style="font-size:10px"></i><span class="current">' + pageName + '</span>';
+        breadcrumb.innerHTML = '<a href="#" data-page="dashboard">Home</a><i class="fas fa-chevron-right" style="font-size:10px"></i><span class="current">' + escapeHtml(pageName) + '</span>';
     } else {
-        breadcrumb.innerHTML = '<a href="#" data-page="dashboard">Home</a><i class="fas fa-chevron-right" style="font-size:10px"></i><a href="#" data-page="overview">' + project.name + '</a><i class="fas fa-chevron-right" style="font-size:10px"></i><span class="current">' + pageName + '</span>';
+        breadcrumb.innerHTML = '<a href="#" data-page="dashboard">Home</a><i class="fas fa-chevron-right" style="font-size:10px"></i><a href="#" data-page="overview">' + escapeHtml(project.name) + '</a><i class="fas fa-chevron-right" style="font-size:10px"></i><span class="current">' + escapeHtml(pageName) + '</span>';
     }
     breadcrumb.querySelectorAll('a').forEach(function(a) {
         a.addEventListener('click', function(e) { e.preventDefault(); navigateTo(a.dataset.page); });
@@ -235,4 +338,5 @@ function navigateTo(page) {
 
     closeSidebar();
     if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
+    updateNotificationDot();
 }

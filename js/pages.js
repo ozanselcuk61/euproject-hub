@@ -74,10 +74,10 @@ function renderDashboard(container) {
             var pProgress = pWPs.length > 0 ? Math.round(pWPs.reduce(function(s, w) { return s + (w.progress || 0); }, 0) / pWPs.length) : 0;
             var pOpenTasks = pTasks.filter(function(t) { return t.status !== 'completed'; }).length;
 
-            return '<div class="wp-card" onclick="AppState.currentProjectId=\'' + p.id + '\';updateProjectSelector();navigateTo(\'overview\')" style="cursor:pointer">' +
-                '<div class="wp-card-header"><span class="wp-number">' + (p.programme || 'EU Project') + '</span>' +
+            return '<div class="wp-card" onclick="AppState.currentProjectId=\'' + escapeJs(p.id) + '\';updateProjectSelector();navigateTo(\'overview\')" style="cursor:pointer">' +
+                '<div class="wp-card-header"><span class="wp-number">' + escapeHtml(p.programme || 'EU Project') + '</span>' +
                 '<span class="status-badge status-active">Active</span></div>' +
-                '<h3>' + p.name + '</h3>' +
+                '<h3>' + escapeHtml(p.name) + '</h3>' +
                 '<div style="margin:12px 0"><div class="progress-label"><span>Progress</span><span>' + pProgress + '%</span></div>' +
                 '<div class="progress-bar"><div class="progress-fill ' + (pProgress === 100 ? 'success' : '') + '" style="width:' + pProgress + '%"></div></div></div>' +
                 '<div class="wp-meta">' +
@@ -103,11 +103,11 @@ function renderDashboard(container) {
             if (allTasks.length === 0) return '<div class="empty-state" style="padding:30px"><p>No open tasks across any project</p></div>';
             return allTasks.slice(0, 8).map(function(item) {
                 return '<div class="task-item">' +
-                    '<div class="task-info"><div class="task-title">' + item.task.title + '</div>' +
-                    '<div class="task-due"><span class="wp-number" style="font-size:10px">' + item.projectName + '</span> ' +
-                    (item.task.wp ? '<span class="wp-number" style="font-size:10px;margin-left:4px">' + item.task.wp + '</span> ' : '') +
+                    '<div class="task-info"><div class="task-title">' + escapeHtml(item.task.title) + '</div>' +
+                    '<div class="task-due"><span class="wp-number" style="font-size:10px">' + escapeHtml(item.projectName) + '</span> ' +
+                    (item.task.wp ? '<span class="wp-number" style="font-size:10px;margin-left:4px">' + escapeHtml(item.task.wp) + '</span> ' : '') +
                     (item.task.due ? 'Due: ' + formatDate(item.task.due) : '') + '</div></div>' +
-                    '<span class="status-badge status-' + (item.task.priority === 'high' ? 'overdue' : 'pending') + '">' + (item.task.priority || 'medium') + '</span></div>';
+                    '<span class="status-badge status-' + (item.task.priority === 'high' ? 'overdue' : 'pending') + '">' + escapeHtml(item.task.priority || 'medium') + '</span></div>';
             }).join('');
         })() +
         '</div></div></div></div>' +
@@ -126,10 +126,10 @@ function renderDashboard(container) {
             if (allPartners.length === 0) return '<p class="text-sm text-muted">No partners added yet.</p>';
             return allPartners.slice(0, 6).map(function(item) {
                 return '<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--gray-100)">' +
-                    '<div class="user-avatar" style="width:36px;height:36px;font-size:12px">' + (item.partner.initials || 'P') + '</div>' +
-                    '<div style="flex:1"><div style="font-size:13px;font-weight:600">' + item.partner.name + '</div>' +
-                    '<div style="font-size:11px;color:var(--gray-400)">' + (item.partner.country || '') + ' &middot; ' + item.projectName + '</div></div>' +
-                    '<span class="partner-role ' + (item.partner.role === 'coordinator' ? 'role-coordinator' : 'role-partner') + '">' + (item.partner.role || 'partner') + '</span></div>';
+                    '<div class="user-avatar" style="width:36px;height:36px;font-size:12px">' + escapeHtml(item.partner.initials || 'P') + '</div>' +
+                    '<div style="flex:1"><div style="font-size:13px;font-weight:600">' + escapeHtml(item.partner.name) + '</div>' +
+                    '<div style="font-size:11px;color:var(--gray-400)">' + escapeHtml(item.partner.country || '') + ' &middot; ' + escapeHtml(item.projectName) + '</div></div>' +
+                    '<span class="partner-role ' + (item.partner.role === 'coordinator' ? 'role-coordinator' : 'role-partner') + '">' + escapeHtml(item.partner.role || 'partner') + '</span></div>';
             }).join('');
         })() +
         '</div></div></div></div>';
@@ -165,26 +165,26 @@ function renderProjects(container) {
             var wps = WorkPackages[p.id] || [];
             var prog = wps.length > 0 ? Math.round(wps.reduce(function(s, w) { return s + (w.progress || 0); }, 0) / wps.length) : 0;
             var pCount = (Partners[p.id] || []).length;
-            return '<div class="wp-card" onclick="AppState.currentProjectId=\'' + p.id + '\';document.getElementById(\'projectSelector\').value=\'' + p.id + '\';navigateTo(\'overview\')">' +
-            '<div class="wp-card-header"><span class="wp-number">' + (p.programme || 'EU Project') + '</span>' +
+            return '<div class="wp-card" onclick="AppState.currentProjectId=\'' + escapeJs(p.id) + '\';document.getElementById(\'projectSelector\').value=\'' + escapeJs(p.id) + '\';navigateTo(\'overview\')">' +
+            '<div class="wp-card-header"><span class="wp-number">' + escapeHtml(p.programme || 'EU Project') + '</span>' +
             '<span class="status-badge status-active">Active</span></div>' +
-            '<h3>' + p.name + '</h3><p>' + (p.description || '').substring(0, 120) + '</p>' +
+            '<h3>' + escapeHtml(p.name) + '</h3><p>' + escapeHtml((p.description || '').substring(0, 120)) + '</p>' +
             '<div style="margin:12px 0"><div class="progress-label"><span>Progress</span><span>' + prog + '%</span></div>' +
             '<div class="progress-bar"><div class="progress-fill" style="width:' + prog + '%"></div></div></div>' +
             '<div class="wp-meta"><span><i class="fas fa-users"></i> ' + pCount + ' partners</span>' +
             '<span><i class="fas fa-euro-sign"></i> ' + formatCurrency(p.totalBudget) + '</span>' +
             '<span><i class="fas fa-clock"></i> ' + (p.duration || 24) + ' months</span></div>' +
-            '<div style="margin-top:12px;text-align:right"><button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();archiveProject(\'' + p.id + '\')"><i class="fas fa-archive"></i> Archive</button></div></div>';
+            '<div style="margin-top:12px;text-align:right"><button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();archiveProject(\'' + escapeJs(p.id) + '\')"><i class="fas fa-archive"></i> Archive</button></div></div>';
         }).join('') : '<div class="empty-state"><i class="fas fa-folder-open"></i><h3>No projects yet</h3><p>Create your first EU project to get started.</p>' +
         '<button class="btn btn-primary" onclick="openNewProjectModal()"><i class="fas fa-plus"></i> Create Project</button></div>') +
         '</div></div>' +
 
         '<div id="archivedProjects" class="hidden"><div class="wp-grid">' +
         (archived.length > 0 ? archived.map(function(p) {
-            return '<div class="wp-card"><div class="wp-card-header"><span class="wp-number">' + (p.programme || '') + '</span>' +
+            return '<div class="wp-card"><div class="wp-card-header"><span class="wp-number">' + escapeHtml(p.programme || '') + '</span>' +
             '<span class="status-badge status-draft">Archived</span></div>' +
-            '<h3>' + p.name + '</h3><p>' + (p.description || '').substring(0, 80) + '</p>' +
-            '<button class="btn btn-sm btn-ghost mt-4" onclick="unarchiveProject(\'' + p.id + '\')"><i class="fas fa-undo"></i> Restore</button></div>';
+            '<h3>' + escapeHtml(p.name) + '</h3><p>' + escapeHtml((p.description || '').substring(0, 80)) + '</p>' +
+            '<button class="btn btn-sm btn-ghost mt-4" onclick="unarchiveProject(\'' + escapeJs(p.id) + '\')"><i class="fas fa-undo"></i> Restore</button></div>';
         }).join('') : '<div class="empty-state"><p>No archived projects</p></div>') +
         '</div></div>';
 }
@@ -198,17 +198,22 @@ function showProjectTab(tab) {
 }
 
 function archiveProject(pid) {
-    if (!confirm('Archive this project?')) return;
+    if (!requirePremium('archive projects')) return;
+    if (!Projects[pid] || !confirm('Archive this project?')) return;
     Projects[pid].status = 'archived';
     saveProjectToFirestore(pid, { status: 'archived' }).then(function() {
+        updateProjectSelector();
         showToast('Project archived', 'info');
         navigateTo('projects');
     });
 }
 
 function unarchiveProject(pid) {
+    if (!requirePremium('restore projects')) return;
+    if (!Projects[pid]) return;
     Projects[pid].status = 'active';
     saveProjectToFirestore(pid, { status: 'active' }).then(function() {
+        updateProjectSelector();
         showToast('Project restored', 'success');
         navigateTo('projects');
     });
@@ -223,7 +228,7 @@ function openNewProjectModal() {
         openModal('Project Limit Reached',
             '<div style="text-align:center;padding:20px"><i class="fas fa-folder-open" style="font-size:48px;color:var(--warning);margin-bottom:16px"></i>' +
             '<h3>You\'ve reached your project limit</h3>' +
-            '<p style="color:var(--gray-500)">Your <strong>' + planName + '</strong> plan allows ' + (planName === 'standard' ? '1 project' : '5 projects') + '. Upgrade to create more.</p></div>',
+            '<p style="color:var(--gray-500)">Your <strong>' + escapeHtml(planName) + '</strong> plan allows ' + (planName === 'standard' ? '1 project' : '5 projects') + '. Upgrade to create more.</p></div>',
             '<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>' +
             '<button class="btn btn-primary" onclick="closeModal();navigateTo(\'settings\')"><i class="fas fa-arrow-up"></i> Upgrade Plan</button>');
         return;
@@ -346,14 +351,19 @@ function handleCreateProject() {
             var templateWPs = window._pendingTemplateWPs;
             window._pendingTemplateWPs = null;
             WorkPackages[id] = [];
-            templateWPs.forEach(function(twp) {
-                var wpData = { number: twp.number, title: twp.title, start: twp.start, end: twp.end, budget: twp.budget, description: twp.description, lead: '', status: 'pending', progress: 0, deliverables: [] };
-                addToSubCollection(id, 'workpackages', wpData).then(function(result) {
-                    wpData._id = result.id;
-                    WorkPackages[id].push(wpData);
+            var wpAdds = templateWPs.map(function(twp) {
+                var wpData = { number: twp.number, title: twp.title, start: twp.start, end: twp.end, budget: twp.budget, description: twp.description, lead: '', status: 'pending', progress: 0, activities: [] };
+                return addToSubCollection(id, 'workpackages', wpData).then(function(result) {
+                    if (result && result.id) {
+                        wpData._id = result.id;
+                        WorkPackages[id].push(wpData);
+                    }
                 });
             });
-            showToast(templateWPs.length + ' work packages added from template!', 'success');
+            Promise.all(wpAdds).then(function() {
+                showToast(templateWPs.length + ' work packages added from template!', 'success');
+                if (AppState.currentProjectId === id) navigateTo(AppState.currentPage);
+            });
         }
     });
 
@@ -371,17 +381,16 @@ function renderOverview(container) {
     var wps = getCurrentWPs();
     var progress = getProjectProgress();
     var elapsed = getMonthsElapsed(p.startDate);
-    var totalSpent = partners.reduce(function(s, pr) { return s + (pr.spent || 0); }, 0);
 
     container.innerHTML =
-        '<div class="page-header"><h1>' + p.name + '</h1><div class="page-header-actions">' +
+        '<div class="page-header"><h1>' + escapeHtml(p.name) + '</h1><div class="page-header-actions">' +
         '<button class="btn btn-secondary" onclick="openEditProjectModal()"><i class="fas fa-edit"></i> Edit</button>' +
         '<button class="btn btn-primary" onclick="navigateTo(\'ai-report\')"><i class="fas fa-robot"></i> Generate Report</button></div></div>' +
 
         '<div class="stats-grid">' +
         '<div class="stat-card"><div class="stat-card-header"><span class="stat-card-label">Programme</span></div>' +
-        '<div class="stat-card-value" style="font-size:18px">' + (p.programme || 'N/A') + '</div>' +
-        '<div class="stat-card-change">' + (p.projectNumber || '') + '</div></div>' +
+        '<div class="stat-card-value" style="font-size:18px">' + escapeHtml(p.programme || 'N/A') + '</div>' +
+        '<div class="stat-card-change">' + escapeHtml(p.projectNumber || '') + '</div></div>' +
         '<div class="stat-card"><div class="stat-card-header"><span class="stat-card-label">Duration</span></div>' +
         '<div class="stat-card-value">' + elapsed + '/' + (p.duration || 0) + '</div><div class="stat-card-change">' + (elapsed === 0 ? (parseDate(p.startDate) && parseDate(p.startDate) > new Date() ? 'starts ' + formatDate(p.startDate) : 'months elapsed') : 'months elapsed') + '</div></div>' +
         '<div class="stat-card"><div class="stat-card-header"><span class="stat-card-label">Progress</span></div>' +
@@ -392,20 +401,20 @@ function renderOverview(container) {
 
         '<div class="content-grid"><div>' +
         '<div class="card mb-6"><div class="card-header"><h2>Project Description</h2></div><div class="card-body">' +
-        '<p style="line-height:1.8;color:var(--gray-600)">' + (p.description || '') + '</p>' +
+        '<p style="line-height:1.8;color:var(--gray-600)">' + escapeHtml(p.description || '') + '</p>' +
         '<div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
         '<div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Start Date</strong><br>' + formatDate(p.startDate) + '</div>' +
         '<div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">End Date</strong><br>' + formatDate(p.endDate) + '</div>' +
-        '<div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Coordinator</strong><br>' + (p.coordinator || 'N/A') + '</div>' +
-        '<div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Country</strong><br>' + (p.coordinatorCountry || 'N/A') + '</div></div></div></div>' +
+        '<div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Coordinator</strong><br>' + escapeHtml(p.coordinator || 'N/A') + '</div>' +
+        '<div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Country</strong><br>' + escapeHtml(p.coordinatorCountry || 'N/A') + '</div></div></div></div>' +
 
         '<div class="card"><div class="card-header"><h2>Work Packages (' + wps.length + ')</h2><button class="btn btn-sm btn-ghost" onclick="navigateTo(\'workpackages\')">View All</button></div>' +
         '<div class="card-body" style="padding:0">' +
         (wps.length > 0 ? '<table class="data-table"><thead><tr><th>WP</th><th>Title</th><th>Lead</th><th>Progress</th></tr></thead><tbody>' +
         wps.map(function(wp) {
-            return '<tr><td><span class="wp-number">' + (wp.number || '') + '</span></td>' +
-            '<td style="font-weight:500">' + wp.title + '</td>' +
-            '<td style="font-size:13px">' + (wp.lead || '') + '</td>' +
+            return '<tr><td><span class="wp-number">' + escapeHtml(wp.number || '') + '</span></td>' +
+            '<td style="font-weight:500">' + escapeHtml(wp.title) + '</td>' +
+            '<td style="font-size:13px">' + escapeHtml(wp.lead || '') + '</td>' +
             '<td style="width:120px"><div class="progress-bar"><div class="progress-fill ' + (wp.progress === 100 ? 'success' : '') + '" style="width:' + (wp.progress || 0) + '%"></div></div></td></tr>';
         }).join('') + '</tbody></table>' : '<div class="empty-state" style="padding:30px"><p>No work packages. <a href="#" onclick="navigateTo(\'workpackages\');return false">Add one</a></p></div>') +
         '</div></div></div>' +
@@ -414,10 +423,10 @@ function renderOverview(container) {
         '<div class="card mb-6"><div class="card-header"><h2>Partners (' + partners.length + ')</h2></div><div class="card-body">' +
         (partners.length > 0 ? partners.map(function(pr) {
             return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray-100)">' +
-            '<div class="partner-avatar" style="width:40px;height:40px;font-size:14px">' + (pr.initials || 'P') + '</div>' +
-            '<div style="flex:1"><div style="font-size:13px;font-weight:600">' + pr.name + '</div>' +
-            '<div style="font-size:11px;color:var(--gray-400)">' + (pr.country || '') + '</div></div>' +
-            '<span class="partner-role ' + (pr.role === 'coordinator' ? 'role-coordinator' : 'role-partner') + '">' + (pr.role || 'partner') + '</span></div>';
+            '<div class="partner-avatar" style="width:40px;height:40px;font-size:14px">' + escapeHtml(pr.initials || 'P') + '</div>' +
+            '<div style="flex:1"><div style="font-size:13px;font-weight:600">' + escapeHtml(pr.name) + '</div>' +
+            '<div style="font-size:11px;color:var(--gray-400)">' + escapeHtml(pr.country || '') + '</div></div>' +
+            '<span class="partner-role ' + (pr.role === 'coordinator' ? 'role-coordinator' : 'role-partner') + '">' + escapeHtml(pr.role || 'partner') + '</span></div>';
         }).join('') : '<p class="text-sm text-muted">No partners added yet.</p>') +
         '</div></div>' +
 
@@ -444,9 +453,12 @@ function renderOverview(container) {
 
     // Render dynamic components
     setTimeout(function() {
-        if (typeof renderGanttChart === 'function') renderGanttChart(document.getElementById('ganttContainer'));
-        if (typeof renderPartnerMap === 'function') renderPartnerMap(document.getElementById('partnerMapContainer'));
-        if (typeof renderTimeline === 'function') renderTimeline(document.getElementById('timelineContainer'));
+        var ganttEl = document.getElementById('ganttContainer');
+        var mapEl = document.getElementById('partnerMapContainer');
+        var tlEl = document.getElementById('timelineContainer');
+        if (ganttEl && typeof renderGanttChart === 'function') renderGanttChart(ganttEl);
+        if (mapEl && typeof renderPartnerMap === 'function') renderPartnerMap(mapEl);
+        if (tlEl && typeof renderTimeline === 'function') renderTimeline(tlEl);
     }, 50);
 }
 
@@ -463,39 +475,40 @@ function openEditProjectModal() {
     var durationOptions = [12, 24, 36];
 
     openModal('Edit Project',
-        '<div class="form-group"><label class="form-label">Project Name</label><input type="text" class="form-input" id="epName" value="' + (p.name || '') + '"></div>' +
+        '<div class="form-group"><label class="form-label">Project Name</label><input type="text" class="form-input" id="epName" value="' + escapeHtml(p.name || '') + '"></div>' +
         '<div class="form-row"><div class="form-group"><label class="form-label">Programme</label>' +
         '<select class="form-select" id="epProgramme">' + programmeGroups.map(function(g) {
-            return '<optgroup label="' + g.label + '">' + g.items.map(function(pr) {
-                return '<option' + (p.programme === pr ? ' selected' : '') + '>' + pr + '</option>';
+            return '<optgroup label="' + escapeHtml(g.label) + '">' + g.items.map(function(pr) {
+                return '<option' + (p.programme === pr ? ' selected' : '') + '>' + escapeHtml(pr) + '</option>';
             }).join('') + '</optgroup>';
         }).join('') + '</select></div>' +
         '<div class="form-group"><label class="form-label">Grant Amount (Lump Sum)</label>' +
         '<select class="form-select" id="epGrant" onchange="toggleCustomGrant()">' + grantOptions.map(function(g) {
             return '<option value="' + g.v + '"' + (p.totalBudget === g.v ? ' selected' : '') + '>' + g.l + '</option>';
         }).join('') + '<option value="custom"' + (grantOptions.every(function(g) { return g.v !== p.totalBudget; }) ? ' selected' : '') + '>Custom amount</option></select>' +
-        '<input type="number" class="form-input mt-4" id="epGrantCustom" value="' + (grantOptions.every(function(g) { return g.v !== p.totalBudget; }) ? p.totalBudget : '') + '" placeholder="Enter amount in EUR" style="display:' + (grantOptions.every(function(g) { return g.v !== p.totalBudget; }) ? 'block' : 'none') + '"></div></div>' +
+        '<input type="number" class="form-input mt-4" id="epGrantCustom" value="' + (grantOptions.every(function(g) { return g.v !== p.totalBudget; }) ? (p.totalBudget || '') : '') + '" placeholder="Enter amount in EUR" style="display:' + (grantOptions.every(function(g) { return g.v !== p.totalBudget; }) ? 'block' : 'none') + '"></div></div>' +
         '<div class="form-row"><div class="form-group"><label class="form-label">Start Date</label>' +
-        '<input type="date" class="form-input" id="epStart" value="' + (p.startDate || '') + '"></div>' +
+        '<input type="date" class="form-input" id="epStart" value="' + escapeHtml(p.startDate || '') + '"></div>' +
         '<div class="form-group"><label class="form-label">Duration (months)</label>' +
         '<select class="form-select" id="epDuration" onchange="toggleCustomDuration(\'ep\')">' + durationOptions.map(function(d) {
             return '<option' + (p.duration === d ? ' selected' : '') + '>' + d + '</option>';
         }).join('') + '<option value="custom"' + (durationOptions.indexOf(p.duration) === -1 ? ' selected' : '') + '>Custom</option></select>' +
-        '<input type="number" class="form-input mt-4" id="epDurationCustom" value="' + (durationOptions.indexOf(p.duration) === -1 ? p.duration : '') + '" placeholder="Enter months" style="display:' + (durationOptions.indexOf(p.duration) === -1 ? 'block' : 'none') + '" min="1" max="60"></div></div>' +
+        '<input type="number" class="form-input mt-4" id="epDurationCustom" value="' + (durationOptions.indexOf(p.duration) === -1 ? (p.duration || '') : '') + '" placeholder="Enter months" style="display:' + (durationOptions.indexOf(p.duration) === -1 ? 'block' : 'none') + '" min="1" max="60"></div></div>' +
         '<div class="form-group"><label class="form-label">Project Number</label>' +
-        '<input type="text" class="form-input" id="epNumber" value="' + (p.projectNumber || '') + '"></div>' +
+        '<input type="text" class="form-input" id="epNumber" value="' + escapeHtml(p.projectNumber || '') + '"></div>' +
         '<div class="form-group"><label class="form-label">Description</label>' +
-        '<textarea class="form-textarea" id="epDesc" rows="3">' + (p.description || '') + '</textarea></div>' +
+        '<textarea class="form-textarea" id="epDesc" rows="3">' + escapeHtml(p.description || '') + '</textarea></div>' +
         '<div class="form-row"><div class="form-group"><label class="form-label">Coordinator</label>' +
-        '<input type="text" class="form-input" id="epCoord" value="' + (p.coordinator || '') + '"></div>' +
+        '<input type="text" class="form-input" id="epCoord" value="' + escapeHtml(p.coordinator || '') + '"></div>' +
         '<div class="form-group"><label class="form-label">Country</label>' +
-        '<input type="text" class="form-input" id="epCountry" value="' + (p.coordinatorCountry || '') + '"></div></div>',
+        '<input type="text" class="form-input" id="epCountry" value="' + escapeHtml(p.coordinatorCountry || '') + '"></div></div>',
         '<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>' +
         '<button class="btn btn-primary" onclick="saveEditProject()"><i class="fas fa-save"></i> Save</button>', true);
 }
 
 function saveEditProject() {
     var pid = AppState.currentProjectId;
+    var existing = Projects[pid] || {};
     var durVal = document.getElementById('epDuration').value;
     var duration = durVal === 'custom' ? parseInt(document.getElementById('epDurationCustom').value) || 24 : parseInt(durVal);
     var startDate = document.getElementById('epStart').value;
@@ -518,7 +531,10 @@ function saveEditProject() {
         coordinator: document.getElementById('epCoord').value.trim(),
         coordinatorCountry: document.getElementById('epCountry').value.trim()
     };
-    updates.lumpSum = { totalGrant: updates.totalBudget, wpAllocations: {} };
+    updates.lumpSum = {
+        totalGrant: updates.totalBudget,
+        wpAllocations: (existing.lumpSum && existing.lumpSum.wpAllocations) ? existing.lumpSum.wpAllocations : {}
+    };
 
     Object.assign(Projects[pid], updates);
     saveProjectToFirestore(pid, updates).then(function() {

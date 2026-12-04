@@ -90,23 +90,32 @@ function loadUserData() {
                 return;
             }
 
-            // Load subcollections for all projects
-            var loadPromises = migrationPromises.slice();
-            Object.keys(Projects).forEach(function(pid) {
-                loadPromises.push(loadSubCollection(pid, 'partners', Partners));
-                loadPromises.push(loadSubCollection(pid, 'workpackages', WorkPackages));
-                loadPromises.push(loadSubCollection(pid, 'tasks', Tasks));
-                loadPromises.push(loadSubCollection(pid, 'meetings', Meetings));
-                loadPromises.push(loadDissemination(pid));
-                loadPromises.push(loadDocuments(pid));
-            });
+            // Load subcollections AFTER any migration completes to avoid race condition
+            var migrateDone = migrationPromises.length > 0 ? Promise.all(migrationPromises) : Promise.resolve();
+            return migrateDone.then(function() {
+                var loadPromises = [];
+                Object.keys(Projects).forEach(function(pid) {
+                    loadPromises.push(loadSubCollection(pid, 'partners', Partners));
+                    loadPromises.push(loadSubCollection(pid, 'workpackages', WorkPackages));
+                    loadPromises.push(loadSubCollection(pid, 'tasks', Tasks));
+                    loadPromises.push(loadSubCollection(pid, 'meetings', Meetings));
+                    loadPromises.push(loadSubCollection(pid, 'activities', ActivityStream));
+                    loadPromises.push(loadDissemination(pid));
+                    loadPromises.push(loadDocuments(pid));
+                });
 
-            return Promise.all(loadPromises).then(function() {
-                var projectIds = Object.keys(Projects);
-                if (!AppState.currentProjectId || !Projects[AppState.currentProjectId]) {
-                    AppState.currentProjectId = projectIds[0] || null;
-                }
-                updateProjectSelector();
+                return Promise.all(loadPromises).then(function() {
+                    Object.keys(ActivityStream).forEach(function(pid) {
+                        ActivityStream[pid].sort(function(a, b) {
+                            return new Date(b.timestamp || 0) - new Date(a.timestamp || 0);
+                        });
+                    });
+                    var projectIds = Object.keys(Projects);
+                    if (!AppState.currentProjectId || !Projects[AppState.currentProjectId]) {
+                        AppState.currentProjectId = projectIds[0] || null;
+                    }
+                    updateProjectSelector();
+                });
             });
         })
         .catch(function(error) {
@@ -125,6 +134,7 @@ function migrateProject(uid, projectId, projectData) {
         var copyPromises = subs.map(function(sub) {
             return db.collection('users').doc(uid).collection('projects').doc(projectId).collection(sub).get()
                 .then(function(snap) {
+                    if (snap.empty) return;
                     var batch = db.batch();
                     snap.forEach(function(doc) {
                         batch.set(newRef.collection(sub).doc(doc.id), doc.data());
@@ -139,7 +149,7 @@ function migrateProject(uid, projectId, projectData) {
 function loadSubCollection(projectId, collectionName, targetObj) {
     return getSubCollection(projectId, collectionName).get()
         .then(function(snapshot) {
-            if (!targetObj[projectId]) targetObj[projectId] = [];
+            targetObj[projectId] = [];
             snapshot.forEach(function(doc) {
                 var item = doc.data(); item._id = doc.id; item.id = item.id || doc.id;
                 targetObj[projectId].push(item);
@@ -147,18 +157,28 @@ function loadSubCollection(projectId, collectionName, targetObj) {
         });
 }
 
+function recalcDisseminationSummary(projectId) {
+    var diss = Dissemination[projectId];
+    if (!diss) return;
+    var summary = { events: 0, publications: 0, socialReach: 0, website_visits: 0 };
+    (diss.activities || []).forEach(function(d) {
+        if (d.type === 'Event' || d.type === 'Multiplier Event') summary.events++;
+        if (d.type === 'Publication') summary.publications++;
+        if (d.type === 'Website') summary.website_visits += (d.reach || 0);
+        summary.socialReach += (d.reach || 0);
+    });
+    diss.summary = summary;
+}
+
 function loadDissemination(projectId) {
     return getSubCollection(projectId, 'dissemination').get()
         .then(function(snapshot) {
             var activities = [];
-            var summary = { events: 0, publications: 0, socialReach: 0, website_visits: 0 };
             snapshot.forEach(function(doc) {
                 var d = doc.data(); d._id = doc.id; activities.push(d);
-                if (d.type === 'Event') summary.events++;
-                if (d.type === 'Publication') summary.publications++;
-                summary.socialReach += (d.reach || 0);
             });
-            Dissemination[projectId] = { summary: summary, activities: activities };
+            Dissemination[projectId] = { summary: { events: 0, publications: 0, socialReach: 0, website_visits: 0 }, activities: activities };
+            recalcDisseminationSummary(projectId);
         });
 }
 
@@ -169,6 +189,36 @@ function loadDocuments(projectId) {
             snapshot.forEach(function(doc) { var d = doc.data(); d._id = doc.id; folders.push(d); });
             Documents[projectId] = { folders: folders };
         });
+}
+
+// ---- SANITIZATION HELPERS ----
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function escapeJs(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;')
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r')
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e');
+}
+
+function safeUrl(url) {
+    if (!url) return '';
+    var trimmed = String(url).trim();
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) return escapeHtml(trimmed);
+    return '';
 }
 
 // ---- UPDATE PROJECT SELECTOR ----

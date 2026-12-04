@@ -34,13 +34,20 @@ function sendEmail(toEmail, toName, subject, message, projectName) {
 
 // ---- NOTIFICATION TRIGGERS ----
 
+function getAppUrl(hash) {
+    var base = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
+        ? window.location.origin + window.location.pathname
+        : 'https://ozanselcuk61.github.io/euproject-hub/app.html';
+    return base + (hash || '');
+}
+
 function notifyPartnerAdded(partner, project) {
     if (!partner.email) return;
     sendEmail(
         partner.email,
         partner.contact || partner.name,
         'You have been added to project: ' + project.name,
-        'You have been added as a ' + (partner.role || 'partner') + ' to the EU project "' + project.name + '" (' + (project.programme || '') + ') on EUProject Hub.\n\nYour budget allocation: ' + formatCurrency(partner.budget) + '\n\nLog in to view the project: https://ozanselcuk61.github.io/euproject-hub/app.html',
+        'You have been added as a ' + (partner.role || 'partner') + ' to the EU project "' + project.name + '" (' + (project.programme || '') + ') on EUProject Hub.\n\nYour budget allocation: ' + formatCurrency(partner.budget) + '\n\nLog in to view the project: ' + getAppUrl(),
         project.name
     ).then(function(result) {
         if (result.success) showToast('Notification sent to ' + partner.email, 'success');
@@ -53,7 +60,7 @@ function notifyTaskAssigned(task, assigneeEmail, project) {
         assigneeEmail,
         task.assignee || 'Team Member',
         'New task assigned: ' + task.title,
-        'A new task has been assigned to you:\n\nTask: ' + task.title + '\nWork Package: ' + (task.wp || 'N/A') + '\nDue Date: ' + (task.due ? formatDate(task.due) : 'Not set') + '\nPriority: ' + (task.priority || 'medium') + '\n\nLog in to view: https://ozanselcuk61.github.io/euproject-hub/app.html',
+        'A new task has been assigned to you:\n\nTask: ' + task.title + '\nWork Package: ' + (task.wp || 'N/A') + '\nDue Date: ' + (task.due ? formatDate(task.due) : 'Not set') + '\nPriority: ' + (task.priority || 'medium') + '\n\nLog in to view: ' + getAppUrl(),
         project.name
     );
 }
@@ -63,7 +70,7 @@ function notifyPartnerInvited(email, inviterName, projectName, role) {
         email,
         '',
         'Invitation to join EU project: ' + projectName,
-        inviterName + ' has invited you to join the EU project "' + projectName + '" as ' + (role || 'partner') + ' on EUProject Hub.\n\nCreate a free account to get started: https://ozanselcuk61.github.io/euproject-hub/app.html#register',
+        inviterName + ' has invited you to join the EU project "' + projectName + '" as ' + (role || 'partner') + ' on EUProject Hub.\n\nCreate a free account to get started: ' + getAppUrl('#register'),
         projectName
     ).then(function(result) {
         if (result.success) showToast('Invitation email sent to ' + email, 'success');

@@ -3,6 +3,7 @@
    ==================================== */
 
 function openInvitePartnerModal() {
+    if (!requirePremium('invite partners')) return;
     openModal('Invite Partner',
         '<p style="color:var(--gray-600);margin-bottom:20px">Send an email invitation to a partner organization. They will receive a link to join this project.</p>' +
         '<div class="form-group"><label class="form-label">Email Address *</label><input type="email" class="form-input" id="invEmail" placeholder="partner@university.edu"></div>' +
@@ -15,10 +16,11 @@ function openInvitePartnerModal() {
 }
 
 function sendPartnerInvite() {
-    var email = document.getElementById('invEmail').value.trim();
+    var email = document.getElementById('invEmail').value.trim().toLowerCase();
     if (!email) { alert('Please enter an email address.'); return; }
 
     var pid = AppState.currentProjectId;
+    if (!pid) { showToast('Select a project first.', 'error'); return; }
     var project = getCurrentProject();
     var role = document.getElementById('invRole').value;
     var message = document.getElementById('invMessage').value.trim();
@@ -36,7 +38,7 @@ function sendPartnerInvite() {
     };
 
     // Save invite to Firestore and add member to project
-    db.collection('invites').add(invite).then(function(ref) {
+    db.collection('invites').add(invite).then(function() {
         // Pre-add email to project members array so they can access when they sign up
         db.collection('projects').doc(pid).update({
             members: firebase.firestore.FieldValue.arrayUnion(email)
@@ -53,9 +55,10 @@ function sendPartnerInvite() {
 // Check for pending invites for current user
 function checkPendingInvites() {
     if (!AppState.currentUser || !AppState.currentUser.email) return;
+    var userEmail = AppState.currentUser.email.toLowerCase();
 
     db.collection('invites')
-        .where('email', '==', AppState.currentUser.email)
+        .where('email', '==', userEmail)
         .where('status', '==', 'pending')
         .get()
         .then(function(snapshot) {
@@ -69,12 +72,13 @@ function checkPendingInvites() {
 }
 
 function showInviteNotification(inviteId, invite) {
+    if (document.getElementById('invite_' + inviteId)) return;
     var banner = document.createElement('div');
     banner.id = 'invite_' + inviteId;
     banner.style.cssText = 'background:linear-gradient(90deg,var(--primary),var(--accent));color:#fff;padding:12px 24px;text-align:center;font-size:14px;position:relative;z-index:60;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;';
-    banner.innerHTML = '<span><i class="fas fa-envelope"></i> <strong>' + invite.invitedBy + '</strong> invited you to join project <strong>' + invite.projectName + '</strong> as ' + invite.role + '</span>' +
-        '<button class="btn btn-sm btn-white" onclick="acceptInvite(\'' + inviteId + '\')">Accept</button>' +
-        '<button class="btn btn-sm btn-ghost" style="color:#fff" onclick="declineInvite(\'' + inviteId + '\')">Decline</button>';
+    banner.innerHTML = '<span><i class="fas fa-envelope"></i> <strong>' + escapeHtml(invite.invitedBy) + '</strong> invited you to join project <strong>' + escapeHtml(invite.projectName) + '</strong> as ' + escapeHtml(invite.role) + '</span>' +
+        '<button class="btn btn-sm btn-white" onclick="acceptInvite(\'' + escapeJs(inviteId) + '\')">Accept</button>' +
+        '<button class="btn btn-sm btn-ghost" style="color:#fff" onclick="declineInvite(\'' + escapeJs(inviteId) + '\')">Decline</button>';
 
     var mainContent = document.querySelector('.main-content');
     if (mainContent) mainContent.insertBefore(banner, mainContent.firstChild);

@@ -19,7 +19,7 @@ function renderBudget(container) {
     transfers.forEach(function(t) { if (t.status === 'completed') totalTransferred += (t.amount || 0); });
     var unallocatedWP = totalBudget - wpTotal;
     var wp1Budget = 0;
-    wps.forEach(function(w) { if ((w.number || '').indexOf('1') >= 0 && (w.number || '').indexOf('WP') >= 0) wp1Budget = w.budget || 0; });
+    wps.forEach(function(w) { if (/^WP\s*1$/i.test((w.number || '').trim())) wp1Budget += (w.budget || 0); });
     var wp1Pct = totalBudget > 0 ? Math.round(wp1Budget / totalBudget * 100) : 0;
 
     container.innerHTML =
@@ -53,16 +53,16 @@ function renderBudget(container) {
             var colors = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#14b8a6'];
             return wps.map(function(w, i) {
                 var pct = totalBudget > 0 ? (w.budget || 0) / totalBudget * 100 : 0;
-                return pct > 0 ? '<div style="width:' + pct + '%;background:' + colors[i % colors.length] + ';display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;min-width:20px" title="' + (w.number || '') + ': ' + formatCurrency(w.budget) + ' (' + Math.round(pct) + '%)">' + (pct > 5 ? (w.number || '') : '') + '</div>' : '';
+                return pct > 0 ? '<div style="width:' + pct + '%;background:' + colors[i % colors.length] + ';display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;min-width:20px" title="' + escapeHtml(w.number || '') + ': ' + formatCurrency(w.budget) + ' (' + Math.round(pct) + '%)">' + (pct > 5 ? escapeHtml(w.number || '') : '') + '</div>' : '';
             }).join('');
         })() +
-        (unallocatedWP > 0 ? '<div style="width:' + (unallocatedWP / totalBudget * 100) + '%;background:var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--gray-500)">Unallocated</div>' : '') +
+        (unallocatedWP > 0 && totalBudget > 0 ? '<div style="width:' + (unallocatedWP / totalBudget * 100) + '%;background:var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--gray-500)">Unallocated</div>' : '') +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:12px">' +
         (function() {
             var colors = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#14b8a6'];
             return wps.map(function(w, i) {
-                return '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="width:10px;height:10px;border-radius:2px;background:' + colors[i % colors.length] + '"></span>' + (w.number || '') + ': ' + formatCurrency(w.budget) + ' (' + (totalBudget > 0 ? Math.round((w.budget || 0) / totalBudget * 100) : 0) + '%)</div>';
+                return '<div style="display:flex;align-items:center;gap:6px;font-size:12px"><span style="width:10px;height:10px;border-radius:2px;background:' + colors[i % colors.length] + '"></span>' + escapeHtml(w.number || '') + ': ' + formatCurrency(w.budget) + ' (' + (totalBudget > 0 ? Math.round((w.budget || 0) / totalBudget * 100) : 0) + '%)</div>';
             }).join('');
         })() +
         '</div></div></div>' +
@@ -74,8 +74,8 @@ function renderBudget(container) {
         '<thead><tr><th>WP</th><th>Title</th><th>Allocated</th><th>% of Total</th><th>Completion</th><th>Payment</th></tr></thead><tbody>' +
         (wps.length > 0 ? wps.map(function(w) {
             var pct = totalBudget > 0 ? Math.round((w.budget || 0) / totalBudget * 100) : 0;
-            return '<tr><td><span class="wp-number">' + (w.number || '') + '</span></td>' +
-            '<td style="font-size:13px">' + w.title + '</td>' +
+            return '<tr><td><span class="wp-number">' + escapeHtml(w.number || '') + '</span></td>' +
+            '<td style="font-size:13px">' + escapeHtml(w.title) + '</td>' +
             '<td style="font-weight:700">' + formatCurrency(w.budget) + '</td>' +
             '<td>' + pct + '%</td>' +
             '<td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="flex:1;height:6px"><div class="progress-fill ' + (w.progress === 100 ? 'success' : '') + '" style="width:' + (w.progress || 0) + '%"></div></div><span style="font-size:11px;font-weight:600">' + (w.progress || 0) + '%</span></div></td>' +
@@ -94,11 +94,11 @@ function renderBudget(container) {
             transfers.forEach(function(t) { if (t.partner === p.name && t.status === 'completed') transferred += (t.amount || 0); });
             var remaining = (p.budget || 0) - transferred;
             var pct = (p.budget || 0) > 0 ? Math.round(transferred / p.budget * 100) : 0;
-            return '<tr><td><div style="display:flex;align-items:center;gap:8px"><div class="task-assignee-avatar">' + (p.initials || 'P') + '</div><div><div style="font-weight:600;font-size:13px">' + p.name + '</div><div style="font-size:11px;color:var(--gray-400)">' + (p.country || '') + ' · ' + (p.role || '') + '</div></div></div></td>' +
+            return '<tr><td><div style="display:flex;align-items:center;gap:8px"><div class="task-assignee-avatar">' + escapeHtml(p.initials || 'P') + '</div><div><div style="font-weight:600;font-size:13px">' + escapeHtml(p.name) + '</div><div style="font-size:11px;color:var(--gray-400)">' + escapeHtml(p.country || '') + ' · ' + escapeHtml(p.role || '') + '</div></div></div></td>' +
             '<td style="font-weight:700">' + formatCurrency(p.budget) + '</td>' +
             '<td style="color:var(--success);font-weight:600">' + formatCurrency(transferred) + '</td>' +
             '<td style="color:' + (remaining > 0 ? 'var(--warning)' : 'var(--success)') + ';font-weight:600">' + formatCurrency(remaining) + '</td>' +
-            '<td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="flex:1;height:6px"><div class="progress-fill" style="width:' + pct + '%"></div></div><span style="font-size:11px;font-weight:600">' + pct + '%</span></div></td></tr>';
+            '<td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="flex:1;height:6px"><div class="progress-fill" style="width:' + Math.min(100, pct) + '%"></div></div><span style="font-size:11px;font-weight:600">' + pct + '%</span></div></td></tr>';
         }).join('') : '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--gray-400)">No partners</td></tr>') +
         '</tbody>' +
         '<tfoot><tr style="background:var(--gray-50);font-weight:700"><td>Total</td><td>' + formatCurrency(partnerTotal) + '</td><td style="color:var(--success)">' + formatCurrency(totalTransferred) + '</td><td>' + formatCurrency(partnerTotal - totalTransferred) + '</td><td></td></tr></tfoot>' +
@@ -112,11 +112,11 @@ function renderBudget(container) {
         transfers.map(function(t, i) {
             return '<tr>' +
             '<td>' + formatDate(t.date) + '</td>' +
-            '<td style="font-weight:500">' + (t.partner || '') + '</td>' +
+            '<td style="font-weight:500">' + escapeHtml(t.partner || '') + '</td>' +
             '<td style="font-weight:700;color:var(--primary)">' + formatCurrency(t.amount) + '</td>' +
-            '<td><span class="status-badge ' + (t.type === 'Pre-financing' ? 'status-pending' : t.type === 'Final payment' ? 'status-completed' : 'status-active') + '">' + (t.type || '') + '</span></td>' +
-            '<td><span class="status-badge status-' + (t.status === 'completed' ? 'completed' : 'pending') + '">' + (t.status || 'pending') + '</span></td>' +
-            '<td style="font-size:12px;color:var(--gray-500)">' + (t.notes || '-') + '</td>' +
+            '<td><span class="status-badge ' + (t.type === 'Pre-financing' ? 'status-pending' : t.type === 'Final payment' ? 'status-completed' : 'status-active') + '">' + escapeHtml(t.type || '') + '</span></td>' +
+            '<td><span class="status-badge status-' + (t.status === 'completed' ? 'completed' : 'pending') + '">' + escapeHtml(t.status || 'pending') + '</span></td>' +
+            '<td style="font-size:12px;color:var(--gray-500)">' + escapeHtml(t.notes || '-') + '</td>' +
             '<td style="white-space:nowrap">' +
             '<button class="btn btn-sm btn-ghost" onclick="toggleTransferStatus(' + i + ')"><i class="fas ' + (t.status === 'completed' ? 'fa-undo' : 'fa-check') + '"></i></button>' +
             '<button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="deleteTransfer(' + i + ')"><i class="fas fa-trash"></i></button></td></tr>';
@@ -131,7 +131,7 @@ function openTransferModal() {
     if (partners.length === 0) { showToast('Add partners first', 'error'); return; }
     openModal('Record Partner Transfer',
         '<div class="form-group"><label class="form-label">Partner *</label><select class="form-select" id="trPartner">' +
-        partners.map(function(p) { return '<option>' + p.name + '</option>'; }).join('') + '</select></div>' +
+        partners.map(function(p) { return '<option>' + escapeHtml(p.name) + '</option>'; }).join('') + '</select></div>' +
         '<div class="form-row"><div class="form-group"><label class="form-label">Amount (€) *</label><input type="number" class="form-input" id="trAmount" placeholder="10000"></div>' +
         '<div class="form-group"><label class="form-label">Transfer Date *</label><input type="date" class="form-input" id="trDate" value="' + new Date().toISOString().split('T')[0] + '"></div></div>' +
         '<div class="form-row"><div class="form-group"><label class="form-label">Type</label><select class="form-select" id="trType">' +
@@ -167,6 +167,7 @@ function handleAddTransfer() {
 }
 
 function toggleTransferStatus(index) {
+    if (!requirePremium("update transfers")) return;
     var pid = AppState.currentProjectId;
     var project = getCurrentProject();
     if (!project.transfers || !project.transfers[index]) return;
@@ -177,6 +178,7 @@ function toggleTransferStatus(index) {
 }
 
 function deleteTransfer(index) {
+    if (!requirePremium("delete transfers")) return;
     if (!confirm('Delete this transfer record?')) return;
     var pid = AppState.currentProjectId;
     var project = getCurrentProject();
@@ -190,7 +192,9 @@ function deleteTransfer(index) {
 
 // ---- DISSEMINATION ----
 function renderDissemination(container) {
-    const diss = getCurrentDissemination();
+    var pid = AppState.currentProjectId;
+    if (!pid) { container.innerHTML = '<div class="empty-state"><p>Select a project first.</p></div>'; return; }
+    var diss = getCurrentDissemination();
     container.innerHTML = `
         <div class="page-header">
             <h1>Dissemination & Communication</h1>
@@ -210,7 +214,7 @@ function renderDissemination(container) {
             </div>
             <div class="diss-stat">
                 <div class="diss-stat-value">${(diss.summary.socialReach || 0).toLocaleString()}</div>
-                <div class="diss-stat-label">Social Media Reach</div>
+                <div class="diss-stat-label">Total Reach</div>
             </div>
             <div class="diss-stat">
                 <div class="diss-stat-value">${(diss.summary.website_visits || 0).toLocaleString()}</div>
@@ -222,19 +226,19 @@ function renderDissemination(container) {
             <div class="card-header"><h2>Dissemination Activities</h2></div>
             <div class="card-body" style="padding:0">
                 <table class="data-table">
-                    <thead><tr><th>Date</th><th>Type</th><th>Activity</th><th>Partner</th><th>Reach</th></tr></thead>
+                    <thead><tr><th>Date</th><th>Type</th><th>Activity</th><th>Partner</th><th>Reach</th><th></th></tr></thead>
                     <tbody>
-                        ${(diss.activities || []).map(a => `<tr>
+                        ${(diss.activities || []).length > 0 ? (diss.activities || []).map(a => `<tr>
                             <td>${formatDate(a.date)}</td>
-                            <td><span class="status-badge ${a.type==='Event'?'status-active':a.type==='Publication'?'status-completed':a.type==='Social Media'?'status-pending':'status-draft'}">${a.type}</span></td>
-                            <td style="font-weight:500">${a.title}</td>
-                            <td style="font-size:13px">${(a.partner || '').split(' ').slice(-1)[0]}</td>
+                            <td><span class="status-badge ${a.type==='Event'||a.type==='Multiplier Event'?'status-active':a.type==='Publication'?'status-completed':a.type==='Social Media'?'status-pending':'status-draft'}">${escapeHtml(a.type)}</span></td>
+                            <td style="font-weight:500">${escapeHtml(a.title)}${safeUrl(a.link) ? ' <a href="' + safeUrl(a.link) + '" target="_blank" rel="noopener noreferrer" style="margin-left:6px;font-size:11px"><i class="fas fa-external-link-alt"></i></a>' : ''}</td>
+                            <td style="font-size:13px">${escapeHtml(a.partner || '')}</td>
                             <td style="font-weight:600">${(a.reach || 0).toLocaleString()}</td>
                             <td style="white-space:nowrap">
-                                <button class="btn btn-sm btn-ghost" style="padding:2px 6px" onclick="openEditDissActivity('${a._id || ''}')"><i class="fas fa-edit"></i></button>
-                                <button class="btn btn-sm btn-ghost" style="color:var(--danger);padding:2px 6px" onclick="deleteDissActivity('${a._id || ''}')"><i class="fas fa-trash"></i></button>
+                                <button class="btn btn-sm btn-ghost" style="padding:2px 6px" onclick="openEditDissActivity('${escapeJs(a._id || '')}')"><i class="fas fa-edit"></i></button>
+                                <button class="btn btn-sm btn-ghost" style="color:var(--danger);padding:2px 6px" onclick="deleteDissActivity('${escapeJs(a._id || '')}')"><i class="fas fa-trash"></i></button>
                             </td>
-                        </tr>`).join('')}
+                        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--gray-400)">No dissemination activities logged yet.</td></tr>'}
                     </tbody>
                 </table>
             </div>
@@ -243,7 +247,6 @@ function renderDissemination(container) {
 }
 
 function getDissFormHTML(a) {
-    var isEdit = !!a;
     a = a || {};
     var partners = getCurrentPartners();
     return '<div class="form-row">' +
@@ -251,11 +254,11 @@ function getDissFormHTML(a) {
         ['Event','Publication','Social Media','Newsletter','Website','Press Release','Multiplier Event'].map(function(t) {
             return '<option' + (a.type === t ? ' selected' : '') + '>' + t + '</option>';
         }).join('') + '</select></div>' +
-        '<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="dissDate" value="' + (a.date || '') + '"></div></div>' +
-        '<div class="form-group"><label class="form-label">Title / Description</label><input type="text" class="form-input" id="dissTitle" placeholder="Activity title" value="' + (a.title || '') + '"></div>' +
+        '<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="dissDate" value="' + escapeHtml(a.date || '') + '"></div></div>' +
+        '<div class="form-group"><label class="form-label">Title / Description</label><input type="text" class="form-input" id="dissTitle" placeholder="Activity title" value="' + escapeHtml(a.title || '') + '"></div>' +
         '<div class="form-row">' +
         '<div class="form-group"><label class="form-label">Partner</label><select class="form-select" id="dissPartner">' +
-        (partners.length > 0 ? partners.map(function(p) { return '<option' + (a.partner === p.name ? ' selected' : '') + '>' + p.name + '</option>'; }).join('') : '<option>N/A</option>') +
+        (partners.length > 0 ? partners.map(function(p) { return '<option' + (a.partner === p.name ? ' selected' : '') + '>' + escapeHtml(p.name) + '</option>'; }).join('') : '<option>N/A</option>') +
         '</select></div>' +
         '<div class="form-group"><label class="form-label">Estimated Reach</label><input type="number" class="form-input" id="dissReach" placeholder="500" value="' + (a.reach || '') + '"></div>';
 }
@@ -278,15 +281,14 @@ function handleAddDissActivity() {
         title: title,
         partner: document.getElementById('dissPartner').value,
         reach: parseInt(document.getElementById('dissReach').value) || 0,
-        link: document.getElementById('dissLink') ? document.getElementById('dissLink').value : ''
+        link: document.getElementById('dissLink') ? document.getElementById('dissLink').value.trim() : ''
     };
     if (!Dissemination[pid]) Dissemination[pid] = { summary: { events: 0, publications: 0, socialReach: 0, website_visits: 0 }, activities: [] };
     addToSubCollection(pid, 'dissemination', data).then(function(result) {
+        if (!result || !result.success) { showToast('Failed to log activity', 'error'); return; }
         data._id = result.id;
         Dissemination[pid].activities.push(data);
-        if (data.type === 'Event') Dissemination[pid].summary.events++;
-        if (data.type === 'Publication') Dissemination[pid].summary.publications++;
-        Dissemination[pid].summary.socialReach += data.reach;
+        recalcDisseminationSummary(pid);
         addActivity(pid, 'logged dissemination', data.title);
         showToast('Activity logged!', 'success');
         closeModal();
@@ -295,16 +297,16 @@ function handleAddDissActivity() {
 }
 
 function openEditDissActivity(docId) {
-    var pid = AppState.currentProjectId;
+    if (!requirePremium("edit dissemination")) return;
     var diss = getCurrentDissemination();
     var a = (diss.activities || []).find(function(act) { return act._id === docId; });
     if (!a) return;
     openModal('Edit Dissemination Activity',
         getDissFormHTML(a) + '</div>' +
-        '<div class="form-group"><label class="form-label">Link (optional)</label><input type="url" class="form-input" id="dissLink" placeholder="https://..." value="' + (a.link || '') + '"></div>',
-        '<button class="btn btn-danger" onclick="deleteDissActivity(\'' + docId + '\');closeModal()"><i class="fas fa-trash"></i> Delete</button>' +
+        '<div class="form-group"><label class="form-label">Link (optional)</label><input type="url" class="form-input" id="dissLink" placeholder="https://..." value="' + escapeHtml(a.link || '') + '"></div>',
+        '<button class="btn btn-danger" onclick="deleteDissActivity(\'' + escapeJs(docId) + '\');closeModal()"><i class="fas fa-trash"></i> Delete</button>' +
         '<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>' +
-        '<button class="btn btn-primary" onclick="saveEditDissActivity(\'' + docId + '\')"><i class="fas fa-save"></i> Save</button>');
+        '<button class="btn btn-primary" onclick="saveEditDissActivity(\'' + escapeJs(docId) + '\')"><i class="fas fa-save"></i> Save</button>');
 }
 
 function saveEditDissActivity(docId) {
@@ -315,11 +317,12 @@ function saveEditDissActivity(docId) {
         title: document.getElementById('dissTitle').value.trim(),
         partner: document.getElementById('dissPartner').value,
         reach: parseInt(document.getElementById('dissReach').value) || 0,
-        link: document.getElementById('dissLink') ? document.getElementById('dissLink').value : ''
+        link: document.getElementById('dissLink') ? document.getElementById('dissLink').value.trim() : ''
     };
     var diss = getCurrentDissemination();
     var a = (diss.activities || []).find(function(act) { return act._id === docId; });
     if (a) Object.assign(a, updates);
+    recalcDisseminationSummary(pid);
     updateInSubCollection(pid, 'dissemination', docId, updates).then(function() {
         showToast('Activity updated', 'success');
         closeModal();
@@ -328,19 +331,42 @@ function saveEditDissActivity(docId) {
 }
 
 function deleteDissActivity(docId) {
+    if (!requirePremium("delete dissemination")) return;
     if (!docId || !confirm('Delete this activity?')) return;
     var pid = AppState.currentProjectId;
     deleteFromSubCollection(pid, 'dissemination', docId).then(function() {
         var diss = Dissemination[pid];
-        if (diss) diss.activities = diss.activities.filter(function(a) { return a._id !== docId; });
+        if (diss) {
+            diss.activities = diss.activities.filter(function(a) { return a._id !== docId; });
+            recalcDisseminationSummary(pid);
+        }
         showToast('Activity deleted', 'info');
         navigateTo('dissemination');
     });
 }
 
 // ---- MEETINGS & TPMs ----
+var meetingFilter = 'all';
+
+function setMeetingFilter(filter) {
+    meetingFilter = filter;
+    navigateTo('meetings');
+}
+
 function renderMeetings(container) {
-    const meetings = getCurrentMeetings();
+    var pid = AppState.currentProjectId;
+    if (!pid) { container.innerHTML = '<div class="empty-state"><p>Select a project first.</p></div>'; return; }
+    var meetings = getCurrentMeetings().slice().sort(function(a, b) {
+        return new Date(b.date || 0) - new Date(a.date || 0);
+    });
+    var tpmCount = meetings.filter(function(m) { return m.type === 'TPM'; }).length;
+    var onlineCount = meetings.filter(function(m) { return m.type === 'online'; }).length;
+    var filtered = meetings.filter(function(m) {
+        if (meetingFilter === 'TPM') return m.type === 'TPM';
+        if (meetingFilter === 'online') return m.type === 'online';
+        return true;
+    });
+
     container.innerHTML = `
         <div class="page-header">
             <h1>Meetings & TPMs</h1>
@@ -350,38 +376,42 @@ function renderMeetings(container) {
         </div>
 
         <div class="tabs" id="meetingTabs">
-            <button class="tab-btn active">All Meetings (${meetings.length})</button>
-            <button class="tab-btn">TPMs (${meetings.filter(m=>m.type==='TPM').length})</button>
-            <button class="tab-btn">Online (${meetings.filter(m=>m.type==='online').length})</button>
+            <button class="tab-btn ${meetingFilter === 'all' ? 'active' : ''}" onclick="setMeetingFilter('all')">All Meetings (${meetings.length})</button>
+            <button class="tab-btn ${meetingFilter === 'TPM' ? 'active' : ''}" onclick="setMeetingFilter('TPM')">TPMs (${tpmCount})</button>
+            <button class="tab-btn ${meetingFilter === 'online' ? 'active' : ''}" onclick="setMeetingFilter('online')">Online (${onlineCount})</button>
         </div>
 
-        ${meetings.map(m => `
-            <div class="meeting-card">
+        ${filtered.length > 0 ? filtered.map(function(m) {
+            var attendees = Array.isArray(m.attendees) ? m.attendees : [];
+            var mid = escapeJs(m._id || m.id || '');
+            return `<div class="meeting-card">
                 <div class="meeting-header">
                     <div>
-                        <span class="status-badge ${m.status==='completed'?'status-completed':'status-active'}">${m.status}</span>
-                        <span class="status-badge ${m.type==='TPM'?'status-pending':'status-draft'}" style="margin-left:4px">${m.type}</span>
+                        <span class="status-badge ${m.status==='completed'?'status-completed':'status-active'}">${escapeHtml(m.status || 'scheduled')}</span>
+                        <span class="status-badge ${m.type==='TPM'?'status-pending':'status-draft'}" style="margin-left:4px">${escapeHtml(m.type || 'Meeting')}</span>
                     </div>
                     <div class="meeting-date"><i class="fas fa-calendar"></i> ${formatDate(m.date)}</div>
                 </div>
-                <h3>${m.title}</h3>
-                <div class="meeting-location"><i class="fas fa-map-marker-alt"></i> ${m.location}</div>
+                <h3>${escapeHtml(m.title)}</h3>
+                <div class="meeting-location"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(m.location || 'TBD')}</div>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
                     <div class="meeting-attendees">
-                        ${m.attendees.map(a => `<div class="user-avatar">${a}</div>`).join('')}
-                        <span style="font-size:12px;color:var(--gray-400);margin-left:8px">${m.attendees.length} attendees</span>
+                        ${attendees.map(function(a) { return '<div class="user-avatar">' + escapeHtml(a) + '</div>'; }).join('')}
+                        <span style="font-size:12px;color:var(--gray-400);margin-left:8px">${attendees.length} attendees</span>
                     </div>
                     <div style="display:flex;gap:4px">
-                        <button class="btn btn-sm btn-ghost" onclick="openMeetingDetail('${m._id || m.id}')"><i class="fas fa-edit"></i> Edit</button>
-                        <button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="deleteMeeting('${m._id || ''}')"><i class="fas fa-trash"></i></button>
+                        <button class="btn btn-sm btn-ghost" onclick="openMeetingDetail('${mid}')"><i class="fas fa-eye"></i> View</button>
+                        <button class="btn btn-sm btn-ghost" onclick="openEditMeetingModal('${mid}')"><i class="fas fa-edit"></i> Edit</button>
+                        <button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="deleteMeeting('${mid}')"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>
-            </div>
-        `).join('')}
+            </div>`;
+        }).join('') : '<div class="empty-state"><i class="fas fa-calendar-alt"></i><h3>No meetings yet</h3><p>Click "Plan Meeting" to schedule a TPM, workshop, or online meeting.</p></div>'}
     `;
 }
 
 function deleteMeeting(docId) {
+    if (!requirePremium("delete a meeting")) return;
     if (!docId || !confirm('Delete this meeting?')) return;
     var pid = AppState.currentProjectId;
     deleteFromSubCollection(pid, 'meetings', docId).then(function() {
@@ -394,39 +424,115 @@ function deleteMeeting(docId) {
 function openMeetingDetail(meetingId) {
     var m = getCurrentMeetings().find(function(mt) { return (mt._id || mt.id) == meetingId; });
     if (!m) return;
+    var agenda = Array.isArray(m.agenda) ? m.agenda : [];
+    var attendees = Array.isArray(m.attendees) ? m.attendees : [];
+    var mid = escapeJs(m._id || m.id || '');
     openModal(m.title, `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
             <div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Date</strong><br>${formatDate(m.date)}</div>
-            <div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Location</strong><br>${m.location}</div>
-            <div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Type</strong><br>${m.type}</div>
-            <div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Status</strong><br><span class="status-badge status-${m.status==='completed'?'completed':'active'}">${m.status}</span></div>
+            <div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Location</strong><br>${escapeHtml(m.location || 'TBD')}</div>
+            <div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Type</strong><br>${escapeHtml(m.type || 'Meeting')}</div>
+            <div style="padding:12px;background:var(--gray-50);border-radius:var(--radius)"><strong style="font-size:12px;color:var(--gray-500)">Status</strong><br><span class="status-badge status-${m.status==='completed'?'completed':'active'}">${escapeHtml(m.status || 'scheduled')}</span></div>
         </div>
         <h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Agenda</h3>
-        <ol style="padding-left:20px;margin-bottom:16px">
-            ${m.agenda.map(a => `<li style="padding:4px 0;font-size:14px;color:var(--gray-600)">${a}</li>`).join('')}
-        </ol>
+        ${agenda.length > 0 ? '<ol style="padding-left:20px;margin-bottom:16px">' + agenda.map(function(a) { return '<li style="padding:4px 0;font-size:14px;color:var(--gray-600)">' + escapeHtml(a) + '</li>'; }).join('') + '</ol>' : '<p class="text-sm text-muted" style="margin-bottom:16px">No agenda items added.</p>'}
         <h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Attendees</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${m.attendees.map(a => `<div style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--gray-50);border-radius:50px"><div class="user-avatar" style="width:24px;height:24px;font-size:10px">${a}</div><span style="font-size:12px">${a}</span></div>`).join('')}
+            ${attendees.length > 0 ? attendees.map(function(a) { return '<div style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--gray-50);border-radius:50px"><div class="user-avatar" style="width:24px;height:24px;font-size:10px">' + escapeHtml(a) + '</div><span style="font-size:12px">' + escapeHtml(a) + '</span></div>'; }).join('') : '<p class="text-sm text-muted">No attendees listed.</p>'}
         </div>
-    `, `<button class="btn btn-secondary" onclick="closeModal()">Close</button>`, true);
+    `, `<button class="btn btn-secondary" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="closeModal();openEditMeetingModal('${mid}')"><i class="fas fa-edit"></i> Edit</button>`, true);
+}
+
+function getMeetingFormHTML(m) {
+    m = m || {};
+    var agendaText = Array.isArray(m.agenda) ? m.agenda.join('\n') : '';
+    var attendeesText = Array.isArray(m.attendees) ? m.attendees.join(', ') : '';
+    return '<div class="form-group"><label class="form-label">Meeting Title *</label><input type="text" class="form-input" id="mtTitle" placeholder="e.g., 4th TPM in Helsinki" value="' + escapeHtml(m.title || '') + '"></div>' +
+        '<div class="form-row">' +
+        '<div class="form-group"><label class="form-label">Type</label><select class="form-select" id="mtType">' +
+        '<option value="TPM"' + (m.type === 'TPM' ? ' selected' : '') + '>TPM (Transnational)</option>' +
+        '<option value="online"' + (m.type === 'online' ? ' selected' : '') + '>Online Meeting</option>' +
+        '<option value="workshop"' + (m.type === 'workshop' ? ' selected' : '') + '>Workshop</option>' +
+        '<option value="multiplier"' + (m.type === 'multiplier' ? ' selected' : '') + '>Multiplier Event</option></select></div>' +
+        '<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="mtDate" value="' + escapeHtml(m.date || '') + '"></div></div>' +
+        '<div class="form-row">' +
+        '<div class="form-group"><label class="form-label">Location</label><input type="text" class="form-input" id="mtLocation" placeholder="City, Country or Online (Zoom)" value="' + escapeHtml(m.location || '') + '"></div>' +
+        '<div class="form-group"><label class="form-label">Status</label><select class="form-select" id="mtStatus">' +
+        '<option value="scheduled"' + (m.status !== 'completed' ? ' selected' : '') + '>Scheduled</option>' +
+        '<option value="completed"' + (m.status === 'completed' ? ' selected' : '') + '>Completed</option></select></div></div>' +
+        '<div class="form-group"><label class="form-label">Attendees (comma-separated initials or names)</label><input type="text" class="form-input" id="mtAttendees" placeholder="e.g., OS, MK, PS" value="' + escapeHtml(attendeesText) + '"></div>' +
+        '<div class="form-group"><label class="form-label">Agenda Items (one per line)</label><textarea class="form-textarea" id="mtAgenda" rows="4" placeholder="One item per line...">' + escapeHtml(agendaText) + '</textarea></div>';
+}
+
+function readMeetingForm() {
+    var agendaRaw = document.getElementById('mtAgenda').value;
+    var agenda = agendaRaw.split('\n').map(function(s) { return s.trim(); }).filter(Boolean);
+    var attendeesRaw = document.getElementById('mtAttendees').value;
+    var attendees = attendeesRaw.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+    return {
+        title: document.getElementById('mtTitle').value.trim(),
+        type: document.getElementById('mtType').value,
+        date: document.getElementById('mtDate').value,
+        location: document.getElementById('mtLocation').value.trim() || 'Online',
+        status: document.getElementById('mtStatus').value,
+        attendees: attendees,
+        agenda: agenda
+    };
 }
 
 function openAddMeetingModal() {
-    openModal('Plan New Meeting', `
-        <div class="form-group"><label class="form-label">Meeting Title</label><input type="text" class="form-input" placeholder="e.g., 4th TPM in Helsinki"></div>
-        <div class="form-row">
-            <div class="form-group"><label class="form-label">Type</label><select class="form-select"><option>TPM (Transnational)</option><option>Online Meeting</option><option>Workshop</option><option>Multiplier Event</option></select></div>
-            <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input"></div>
-        </div>
-        <div class="form-group"><label class="form-label">Location</label><input type="text" class="form-input" placeholder="City, Country or Online (Zoom)"></div>
-        <div class="form-group"><label class="form-label">Agenda Items</label><textarea class="form-textarea" rows="4" placeholder="One item per line..."></textarea></div>
-    `, `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="closeModal()"><i class="fas fa-check"></i> Create Meeting</button>`);
+    if (!requirePremium("plan a meeting")) return;
+    openModal('Plan New Meeting',
+        getMeetingFormHTML(),
+        '<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="handleAddMeeting()"><i class="fas fa-check"></i> Create Meeting</button>', true);
+}
+
+function handleAddMeeting() {
+    var data = readMeetingForm();
+    if (!data.title) { alert('Please enter a meeting title.'); return; }
+    var pid = AppState.currentProjectId;
+    if (!Meetings[pid]) Meetings[pid] = [];
+    addToSubCollection(pid, 'meetings', data).then(function(result) {
+        if (!result || !result.success) { showToast('Failed to create meeting', 'error'); return; }
+        data._id = result.id;
+        data.id = result.id;
+        Meetings[pid].push(data);
+        addActivity(pid, 'scheduled meeting', data.title);
+        showToast('Meeting created!', 'success');
+        closeModal();
+        navigateTo('meetings');
+    });
+}
+
+function openEditMeetingModal(meetingId) {
+    if (!requirePremium("edit meetings")) return;
+    var m = getCurrentMeetings().find(function(mt) { return (mt._id || mt.id) == meetingId; });
+    if (!m) return;
+    var mid = escapeJs(m._id || m.id || '');
+    openModal('Edit Meeting',
+        getMeetingFormHTML(m),
+        '<button class="btn btn-danger" onclick="deleteMeeting(\'' + mid + '\');closeModal()"><i class="fas fa-trash"></i> Delete</button>' +
+        '<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>' +
+        '<button class="btn btn-primary" onclick="saveEditMeeting(\'' + mid + '\')"><i class="fas fa-save"></i> Save</button>', true);
+}
+
+function saveEditMeeting(docId) {
+    var updates = readMeetingForm();
+    if (!updates.title) { alert('Please enter a meeting title.'); return; }
+    var pid = AppState.currentProjectId;
+    var m = getCurrentMeetings().find(function(mt) { return (mt._id || mt.id) == docId; });
+    if (m) Object.assign(m, updates);
+    updateInSubCollection(pid, 'meetings', docId, updates).then(function() {
+        showToast('Meeting updated', 'success');
+        closeModal();
+        navigateTo('meetings');
+    });
 }
 
 // ---- AI REPORT GENERATOR ----
 function renderAIReport(container) {
-    const project = getCurrentProject();
+    var project = getCurrentProject();
+    if (!project.id) { container.innerHTML = '<div class="empty-state"><p>Select a project first.</p></div>'; return; }
     container.innerHTML = `
         <div class="page-header">
             <h1>AI Report Generator</h1>
@@ -437,7 +543,7 @@ function renderAIReport(container) {
                     <h2><i class="fas fa-robot"></i> Generate Final Report</h2>
                 </div>
                 <div class="card-body">
-                    <p style="color:var(--gray-600);margin-bottom:20px">Select which sections to include in your AI-generated final report for <strong>${project.name}</strong>. The AI will analyze your project data to compile a comprehensive report following EU guidelines.</p>
+                    <p style="color:var(--gray-600);margin-bottom:20px">Select which sections to include in your AI-generated final report for <strong>${escapeHtml(project.name)}</strong>. The AI will analyze your project data to compile a comprehensive report following EU guidelines.</p>
 
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px">
                         ${[
@@ -462,7 +568,7 @@ function renderAIReport(container) {
                         <div class="form-group">
                             <label class="form-label">Report Period</label>
                             <select class="form-select">
-                                <option>Full project (${project.startDate} to present)</option>
+                                <option>Full project (${escapeHtml(project.startDate || 'Start')} to present)</option>
                                 <option>Last 12 months</option>
                                 <option>Last 6 months</option>
                             </select>
@@ -471,6 +577,7 @@ function renderAIReport(container) {
                             <label class="form-label">Language</label>
                             <select class="form-select">
                                 <option>English</option>
+                                <option>Turkish</option>
                                 <option>French</option>
                                 <option>German</option>
                                 <option>Spanish</option>
@@ -480,13 +587,59 @@ function renderAIReport(container) {
 
                     <div style="display:flex;gap:12px">
                         <button class="btn btn-primary btn-lg" onclick="generateAIReport()"><i class="fas fa-magic"></i> Generate Report</button>
-                        <button class="btn btn-secondary btn-lg"><i class="fas fa-history"></i> Previous Reports</button>
+                        <button class="btn btn-secondary btn-lg" onclick="openPreviousReportsModal()"><i class="fas fa-history"></i> Previous Reports</button>
                     </div>
                 </div>
             </div>
             <div id="aiReportOutput"></div>
         </div>
     `;
+}
+
+function saveGeneratedReport(projectId, htmlContent, language, engine) {
+    if (!projectId) return;
+    addToSubCollection(projectId, 'reports', {
+        content: htmlContent,
+        language: language || 'English',
+        engine: engine || 'local',
+        createdBy: AppState.currentUser ? AppState.currentUser.name : '',
+        createdAt: new Date().toISOString()
+    });
+}
+
+function openPreviousReportsModal() {
+    var pid = AppState.currentProjectId;
+    if (!pid) return;
+    getSubCollection(pid, 'reports').get().then(function(snapshot) {
+        var reports = [];
+        snapshot.forEach(function(doc) { var r = doc.data(); r._id = doc.id; reports.push(r); });
+        reports.sort(function(a, b) { return new Date(b.createdAt || 0) - new Date(a.createdAt || 0); });
+        window._cachedReports = reports;
+        var body = reports.length > 0
+            ? reports.map(function(r, idx) {
+                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid var(--gray-100)">' +
+                    '<div><div style="font-size:14px;font-weight:600">' + formatDate(r.createdAt) + ' — ' + escapeHtml(r.language || 'English') + '</div>' +
+                    '<div style="font-size:12px;color:var(--gray-400)">' + escapeHtml(r.engine || 'local') + (r.createdBy ? ' · ' + escapeHtml(r.createdBy) : '') + '</div></div>' +
+                    '<button class="btn btn-sm btn-primary" onclick="loadSavedReport(' + idx + ')">Open</button></div>';
+            }).join('')
+            : '<div class="empty-state" style="padding:30px"><i class="fas fa-file-alt"></i><p>No previously generated reports for this project yet.</p></div>';
+        openModal('Previous Reports', body, '<button class="btn btn-secondary" onclick="closeModal()">Close</button>');
+    }).catch(function(err) {
+        console.error('Load reports error:', err);
+        showToast('Could not load previous reports', 'error');
+    });
+}
+
+function loadSavedReport(idx) {
+    var r = window._cachedReports && window._cachedReports[idx];
+    if (!r) return;
+    closeModal();
+    var output = document.getElementById('aiReportOutput');
+    if (output) {
+        output.innerHTML = '<div class="card"><div class="card-header" style="background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff">' +
+            '<h2 style="color:#fff"><i class="fas fa-robot"></i> Saved Report (' + formatDate(r.createdAt) + ')</h2></div>' +
+            '<div class="card-body"><div id="aiReportContent" class="ai-report-output">' + r.content + '</div></div></div>';
+    }
 }
 
 function generateAIReport() {
@@ -520,7 +673,7 @@ function generateAIReport() {
     var stepIdx = 0;
     var stepsContainer = document.getElementById('aiProgressSteps');
     var stepInterval = setInterval(function() {
-        if (stepIdx < steps.length) {
+        if (stepIdx < steps.length && stepsContainer) {
             stepsContainer.innerHTML += '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;color:var(--success)"><i class="fas fa-check-circle"></i> ' + steps[stepIdx] + '</div>';
             stepIdx++;
         }
@@ -548,44 +701,57 @@ function generateAIReport() {
             language: language
         })
     })
-    .then(function(response) { return response.json(); })
+    .then(function(response) {
+        if (!response.ok) throw new Error('Report endpoint returned ' + response.status);
+        return response.json();
+    })
     .then(function(data) {
         clearInterval(stepInterval);
-        document.getElementById('aiLoading').classList.add('hidden');
+        var loadingEl = document.getElementById('aiLoading');
+        if (loadingEl) loadingEl.classList.add('hidden');
         var reportContent = document.getElementById('aiReportContent');
+        if (!reportContent) return;
         reportContent.classList.remove('hidden');
 
         if (data.success && data.content) {
-            reportContent.innerHTML = formatAIReport(data.content, project);
+            var formatted = formatAIReport(data.content, project);
+            reportContent.innerHTML = formatted;
+            saveGeneratedReport(project.id, formatted, language, 'AI (Claude)');
             addActivity(project.id, 'generated AI report for', project.name);
             showToast('Report generated successfully!', 'success');
         } else {
-            // Fallback to local generation
-            reportContent.innerHTML = generateLocalReport(project, partners, wps, diss, tasks);
+            var localHtml = generateLocalReport(project, partners, wps, diss, tasks);
+            reportContent.innerHTML = localHtml;
+            saveGeneratedReport(project.id, localHtml, language, 'Local Engine');
             showToast('Generated with local engine (Cloud Function unavailable)', 'info');
         }
     })
     .catch(function(error) {
         console.error('AI Report error:', error);
         clearInterval(stepInterval);
-        document.getElementById('aiLoading').classList.add('hidden');
+        var loadingEl = document.getElementById('aiLoading');
+        if (loadingEl) loadingEl.classList.add('hidden');
         var reportContent = document.getElementById('aiReportContent');
+        if (!reportContent) return;
         reportContent.classList.remove('hidden');
-        // Fallback to local generation
-        reportContent.innerHTML = generateLocalReport(project, partners, wps, diss, tasks);
+        var localHtml = generateLocalReport(project, partners, wps, diss, tasks);
+        reportContent.innerHTML = localHtml;
+        saveGeneratedReport(project.id, localHtml, language, 'Local Engine');
         showToast('Generated with local engine (Cloud not available yet)', 'info');
     });
 }
 
 function formatAIReport(markdownContent, project) {
-    // Simple markdown to HTML conversion
-    var html = markdownContent
-        .replace(/## (.*)/g, '<h3>$1</h3>')
-        .replace(/# (.*)/g, '<h2>$1</h2>')
+    // Escape HTML first to prevent XSS, then apply basic markdown formatting
+    var safeText = escapeHtml(markdownContent || '');
+    var html = safeText
+        .replace(/^### (.*)$/gm, '<h4>$1</h4>')
+        .replace(/^## (.*)$/gm, '<h3>$1</h3>')
+        .replace(/^# (.*)$/gm, '<h2>$1</h2>')
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
-        .replace(/^- (.*)/gm, '<li>$1</li>')
-        .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+        .replace(/^- (.*)$/gm, '<li>$1</li>')
+        .replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>')
         .replace(/\n\n/g, '</p><p>')
         .replace(/\n/g, '<br>');
 
@@ -614,34 +780,41 @@ function generateLocalReport(project, partners, wps, diss, tasks) {
     return '<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:20px">' +
         '<button class="btn btn-sm btn-secondary" onclick="copyReport()"><i class="fas fa-copy"></i> Copy</button>' +
         '<button class="btn btn-sm btn-primary" onclick="exportReportPDF()"><i class="fas fa-file-pdf"></i> Export PDF</button></div>' +
-        '<h3>Final Report: ' + project.name + '</h3>' +
-        '<p><em>' + (project.programme || '') + ' | Project No: ' + (project.projectNumber || 'N/A') + '</em></p>' +
+        '<h3>Final Report: ' + escapeHtml(project.name) + '</h3>' +
+        '<p><em>' + escapeHtml(project.programme || '') + ' | Project No: ' + escapeHtml(project.projectNumber || 'N/A') + '</em></p>' +
         '<h3>1. Executive Summary</h3>' +
-        '<p>The ' + project.name + ' project has made significant progress since its launch in ' + formatDate(project.startDate) + '. Overall completion stands at <strong>' + progress + '%</strong>, with ' + wps.filter(function(w) { return w.status === 'completed'; }).length + ' out of ' + wps.length + ' work packages completed.</p>' +
+        '<p>The ' + escapeHtml(project.name) + ' project has made significant progress since its launch in ' + formatDate(project.startDate) + '. Overall completion stands at <strong>' + progress + '%</strong>, with ' + wps.filter(function(w) { return w.status === 'completed'; }).length + ' out of ' + wps.length + ' work packages completed.</p>' +
         '<p>The consortium comprises ' + partners.length + ' organizations across ' + countries.length + ' countries, with a total lump-sum grant of ' + formatCurrency(project.totalBudget) + '.</p>' +
         '<h3>2. Work Package Progress</h3>' +
         wps.map(function(wp) {
-            return '<p><strong>' + (wp.number || '') + ': ' + wp.title + '</strong> — Progress: ' + (wp.progress || 0) + '%, Lead: ' + (wp.lead || 'N/A') + ', Budget: ' + formatCurrency(wp.budget) + '</p>' +
-            '<p>' + (wp.description || '') + '</p>';
+            return '<p><strong>' + escapeHtml(wp.number || '') + ': ' + escapeHtml(wp.title) + '</strong> — Progress: ' + (wp.progress || 0) + '%, Lead: ' + escapeHtml(wp.lead || 'N/A') + ', Budget: ' + formatCurrency(wp.budget) + '</p>' +
+            '<p>' + escapeHtml(wp.description || '') + '</p>';
         }).join('') +
         '<h3>3. Budget Execution</h3>' +
         '<p>Total grant: ' + formatCurrency(project.totalBudget) + ' (lump-sum model). Utilization: ' + formatCurrency(totalSpent) + ' (' + (project.totalBudget ? Math.round(totalSpent / project.totalBudget * 100) : 0) + '%).</p>' +
         '<h3>4. Partners</h3>' +
-        partners.map(function(p) { return '<p><strong>' + p.name + '</strong> (' + (p.country || '') + ', ' + (p.role || 'partner') + ') — Budget: ' + formatCurrency(p.budget) + '</p>'; }).join('') +
+        partners.map(function(p) { return '<p><strong>' + escapeHtml(p.name) + '</strong> (' + escapeHtml(p.country || '') + ', ' + escapeHtml(p.role || 'partner') + ') — Budget: ' + formatCurrency(p.budget) + '</p>'; }).join('') +
         '<h3>5. Dissemination</h3>' +
-        '<p>Events: ' + (diss.summary?.events || 0) + ', Publications: ' + (diss.summary?.publications || 0) + ', Social reach: ' + (diss.summary?.socialReach || 0) + '</p>' +
+        '<p>Events: ' + ((diss.summary && diss.summary.events) || 0) + ', Publications: ' + ((diss.summary && diss.summary.publications) || 0) + ', Total reach: ' + ((diss.summary && diss.summary.socialReach) || 0) + '</p>' +
         '<hr style="margin:24px 0;border:none;border-top:1px solid var(--gray-200)">' +
         '<p style="font-size:12px;color:var(--gray-400)"><em>Local report — deploy Cloud Functions for AI-powered reports. Generated on ' + new Date().toLocaleDateString('en-GB') + '.</em></p>';
 }
 
-// Old generateReportHTML removed — replaced by generateLocalReport and formatAIReport above
-
 // ---- SETTINGS ----
 function renderSettings(container) {
     var user = AppState.currentUser;
-    var isPremium = user.plan === 'premium';
+    var isPaid = typeof hasPaidPlan === 'function' ? hasPaidPlan(user) : (user.plan === 'standard' || user.plan === 'plus' || user.plan === 'premium');
     var daysLeft = getTrialDaysRemaining();
     var names = (user.name || '').split(' ');
+    var notifPrefs = user.notifications || { taskAssigned: true, docUploaded: true, weeklyDigest: true, browser: true };
+    var safePhoto = safeUrl(user.photoURL);
+
+    var notifItems = [
+        { key: 'taskAssigned', label: 'Email notifications for task assignments' },
+        { key: 'docUploaded', label: 'Email notifications for document uploads' },
+        { key: 'weeklyDigest', label: 'Email digest (weekly summary)' },
+        { key: 'browser', label: 'Browser notifications' }
+    ];
 
     container.innerHTML = `
         <div class="page-header"><h1>Settings</h1></div>
@@ -651,19 +824,19 @@ function renderSettings(container) {
                     <div class="card-header"><h2><i class="fas fa-user"></i> Profile</h2></div>
                     <div class="card-body">
                         <div style="display:flex;align-items:center;gap:20px;margin-bottom:24px">
-                            <div class="user-avatar large">${user.photoURL ? '<img src="' + user.photoURL + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">' : user.initials}</div>
+                            <div class="user-avatar large">${safePhoto ? '<img src="' + safePhoto + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover" alt="">' : escapeHtml(user.initials)}</div>
                             <div>
-                                <div style="font-size:18px;font-weight:700">${user.name}</div>
-                                <div style="font-size:14px;color:var(--gray-500)">${user.email}</div>
-                                <div style="font-size:13px;color:var(--primary);font-weight:600">${user.role}</div>
+                                <div style="font-size:18px;font-weight:700">${escapeHtml(user.name)}</div>
+                                <div style="font-size:14px;color:var(--gray-500)">${escapeHtml(user.email)}</div>
+                                <div style="font-size:13px;color:var(--primary);font-weight:600">${escapeHtml(user.role)}</div>
                             </div>
                         </div>
                         <div class="form-row">
-                            <div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-input" id="setFirstName" value="${names[0] || ''}"></div>
-                            <div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-input" id="setLastName" value="${names.slice(1).join(' ') || ''}"></div>
+                            <div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-input" id="setFirstName" value="${escapeHtml(names[0] || '')}"></div>
+                            <div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-input" id="setLastName" value="${escapeHtml(names.slice(1).join(' ') || '')}"></div>
                         </div>
-                        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" value="${user.email}" disabled></div>
-                        <div class="form-group"><label class="form-label">Organization</label><input type="text" class="form-input" id="setOrg" value="${user.organization || ''}"></div>
+                        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" value="${escapeHtml(user.email)}" disabled></div>
+                        <div class="form-group"><label class="form-label">Organization</label><input type="text" class="form-input" id="setOrg" value="${escapeHtml(user.organization || '')}"></div>
                         <div class="form-group"><label class="form-label">Language</label>${typeof getLanguageSelector === 'function' ? getLanguageSelector() : ''}</div>
                         <button class="btn btn-primary" onclick="saveProfile()"><i class="fas fa-save"></i> Save Changes</button>
                     </div>
@@ -672,10 +845,10 @@ function renderSettings(container) {
                 <div class="card">
                     <div class="card-header"><h2><i class="fas fa-bell"></i> Notifications</h2></div>
                     <div class="card-body">
-                        ${['Email notifications for task assignments', 'Email notifications for document uploads', 'Email digest (weekly summary)', 'Browser notifications'].map(n => `
+                        ${notifItems.map(n => `
                             <label style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray-100);cursor:pointer">
-                                <input type="checkbox" checked style="width:16px;height:16px">
-                                <span style="font-size:14px">${n}</span>
+                                <input type="checkbox" ${notifPrefs[n.key] !== false ? 'checked' : ''} onchange="saveNotificationPref('${n.key}', this.checked)" style="width:16px;height:16px">
+                                <span style="font-size:14px">${n.label}</span>
                             </label>
                         `).join('')}
                     </div>
@@ -686,12 +859,12 @@ function renderSettings(container) {
                 <div class="card mb-6">
                     <div class="card-header"><h2><i class="fas fa-crown"></i> Subscription</h2></div>
                     <div class="card-body" style="text-align:center">
-                        ${isPremium ? `
+                        ${isPaid ? `
                         <div style="font-size:12px;font-weight:600;color:var(--success);text-transform:uppercase;margin-bottom:8px">Current Plan</div>
                         <div style="font-size:28px;font-weight:800;color:var(--primary);margin-bottom:4px">${user.plan === 'premium' ? 'Premium' : user.plan === 'plus' ? 'Plus' : 'Standard'}</div>
                         <div style="font-size:16px;color:var(--gray-600);margin-bottom:16px">${user.plan === 'premium' ? '€30' : user.plan === 'plus' ? '€15' : '€5'} / month</div>
                         <div style="padding:12px;background:var(--success-light);border-radius:var(--radius);margin-bottom:16px">
-                            <div style="font-size:13px;color:#065f46"><i class="fas fa-check-circle"></i> All features unlocked</div>
+                            <div style="font-size:13px;color:#065f46"><i class="fas fa-check-circle"></i> Active subscription</div>
                         </div>
                         <button class="btn btn-secondary btn-block" onclick="openCustomerPortal()">Manage Subscription</button>
                         ` : `
@@ -723,8 +896,8 @@ function renderSettings(container) {
                 <div class="card">
                     <div class="card-header"><h2><i class="fas fa-shield-alt"></i> Security</h2></div>
                     <div class="card-body">
-                        <button class="btn btn-secondary btn-block mb-4"><i class="fas fa-key"></i> Change Password</button>
-                        <button class="btn btn-secondary btn-block mb-4"><i class="fas fa-lock"></i> Two-Factor Auth</button>
+                        <button class="btn btn-secondary btn-block mb-4" onclick="sendPasswordReset()"><i class="fas fa-key"></i> Change Password</button>
+                        <button class="btn btn-secondary btn-block mb-4" onclick="openTwoFactorModal()"><i class="fas fa-lock"></i> Two-Factor Auth</button>
                         <hr style="margin:16px 0;border:none;border-top:1px solid var(--gray-200)">
                         <button class="btn btn-danger btn-block" onclick="logoutUser().then(()=>showToast('Logged out','info'))"><i class="fas fa-sign-out-alt"></i> Log Out</button>
                     </div>
@@ -732,6 +905,35 @@ function renderSettings(container) {
             </div>
         </div>
     `;
+}
+
+function saveNotificationPref(key, enabled) {
+    if (!AppState.currentUser) return;
+    if (!AppState.currentUser.notifications) AppState.currentUser.notifications = {};
+    AppState.currentUser.notifications[key] = !!enabled;
+    db.collection('users').doc(AppState.currentUser.id).update({
+        notifications: AppState.currentUser.notifications
+    }).then(function() {
+        showToast('Notification preferences saved', 'success');
+    }).catch(function(e) {
+        showToast('Error saving preferences: ' + e.message, 'error');
+    });
+}
+
+function sendPasswordReset() {
+    var user = AppState.currentUser;
+    if (!user || !user.email) return;
+    auth.sendPasswordResetEmail(user.email).then(function() {
+        showToast('Password reset link sent to ' + user.email, 'success');
+    }).catch(function(e) {
+        showToast('Could not send reset email: ' + e.message, 'error');
+    });
+}
+
+function openTwoFactorModal() {
+    openModal('Two-Factor Authentication',
+        '<p style="color:var(--gray-600);line-height:1.6">Protect your EUProject Hub account with multi-factor authentication. If you sign in with Google, enable 2-Step Verification directly in your Google Account settings. SMS/TOTP MFA for email/password accounts requires Firebase Identity Platform upgrade.</p>',
+        '<button class="btn btn-primary" onclick="closeModal()">Got it</button>');
 }
 
 function saveProfile() {
